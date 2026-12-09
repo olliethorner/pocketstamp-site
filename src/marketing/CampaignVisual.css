@@ -1,0 +1,53 @@
+.mk-campaign-demo { width: 100%; min-width: 0; max-width: 560px; margin-inline: auto; }
+.mk-campaign-context, .mk-campaign-context > span { display: flex; align-items: center; gap: 9px; }
+.mk-campaign-context { justify-content: space-between; padding: 0 5px 15px; font-size: 12px; font-weight: 650; color: var(--mk-ink); }
+.mk-campaign-context > span > span { color: var(--mk-muted); font-weight: 450; }
+.mk-campaign-context svg { color: var(--mk-blue); }
+.mk-campaign-motion { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--mk-line); border-radius: 50%; background: white; cursor: pointer; }
+.mk-campaign-motion:hover { background: var(--mk-blue-light); }
+.mk-campaign-motion:focus-visible { outline: 2px solid var(--mk-blue); outline-offset: 3px; }
+.mk-campaign-panel { background: white; border: 1px solid var(--mk-line); border-radius: var(--mk-radius); box-shadow: var(--mk-shadow); overflow: hidden; }
+.mk-campaign-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px 18px; border-bottom: 1px solid var(--mk-line); }
+.mk-campaign-title h3 { font-size: 19px; font-weight: 650; letter-spacing: -.03em; }
+.mk-campaign-title > span { font-size: 10px; color: var(--mk-muted); }
+.mk-campaign-composer { padding: 20px 24px; }
+.mk-campaign-field-label { font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+.mk-campaign-text, .mk-campaign-date { border: 1px solid var(--mk-line); border-radius: 11px; background: #fff; transition: border-color .3s, box-shadow .3s; }
+.mk-campaign-text { min-height: 98px; padding: 13px; font-size: 14px; line-height: 1.7; }
+.mk-campaign-placeholder { color: #4c5f7b; }
+.mk-campaign-text.is-focused, .mk-campaign-date.is-focused { border-color: var(--mk-blue); box-shadow: 0 0 0 3px #2f6df610; }
+.mk-campaign-caret { display: inline-block; height: 15px; vertical-align: -2px; margin-left: 2px; border-left: 1px solid var(--mk-blue); animation: mk-campaign-blink 1s steps(2) infinite; }
+.mk-campaign-count { text-align: right; color: var(--mk-muted); font-size: 11px; margin: 4px 0 15px; font-variant-numeric: tabular-nums; }
+.mk-campaign-schedule-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: end; }
+.mk-campaign-date { display: flex; justify-content: space-between; align-items: center; gap: 7px; min-height: 44px; padding: 10px 12px; font-size: 12px; color: var(--mk-muted); white-space: nowrap; }
+.mk-campaign-submit { border-radius: 11px; padding: 12px 15px; min-height: 44px; background: var(--mk-blue); color: white; font-size: 12px; font-weight: 600; text-align: center; box-shadow: 0 3px 7px #2f6df61a; transition: transform .25s, background .25s; }
+.mk-campaign-submit.is-pressed { transform: scale(.97); background: var(--mk-blue-hover); }
+.mk-campaign-timezone { font-size: 11px; color: var(--mk-muted); margin-top: 8px !important; }
+.mk-campaign-history-panel { border-top: 1px solid var(--mk-line); padding: 18px 24px 22px; transition: background .4s; }
+.mk-campaign-history-panel.has-message { background: #f8faff; }
+.mk-campaign-history-panel h4 { font-size: 15px; font-weight: 650; }
+.mk-campaign-history-space { min-height: 130px; margin-top: 12px; }
+.mk-campaign-empty { font-size: 12px; color: var(--mk-muted); padding-top: 18px; }
+.mk-campaign-history-entry { padding: 12px 14px; border: 1px solid var(--mk-line); border-radius: 12px; background: white; animation: mk-campaign-arrive .5s ease both; }
+.mk-campaign-history-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--mk-muted); }
+.mk-campaign-status { display: inline-flex; align-items: center; gap: 4px; border-radius: 99px; padding: 3px 8px; color: var(--mk-blue); background: var(--mk-blue-light); font-size: 10px; font-weight: 650; }
+.mk-campaign-history-entry > p { font-size: 13px; font-weight: 550; line-height: 1.6; margin-top: 8px; }
+.mk-campaign-delivered { display: block; min-height: 18px; font-size: 11px; color: var(--mk-muted); margin-top: 5px; }
+.mk-campaign-wallet { margin: 15px 12px 0; opacity: 0; transform: translateY(8px); transition: opacity .6s, transform .6s; }
+.mk-campaign-wallet.is-delivered { opacity: 1; transform: none; }
+.mk-campaign-wallet-caption { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; color: var(--mk-muted); margin-bottom: 10px; }
+.mk-campaign-wallet-caption > span { width: 18px; height: 1px; background: #9db7ed; }
+.mk-campaign-wallet-card { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; background: linear-gradient(125deg, #fff, #f0effb); border: 1px solid #dfe4f3; border-radius: 19px; box-shadow: 0 12px 28px -20px #14213d55; }
+.mk-campaign-wallet-card .mk-brand-mark { flex: 0 0 32px; width: 32px; height: 32px; font-size: 22px; }
+.mk-campaign-wallet-card strong { display: block; font-size: 12px; font-weight: 650; }
+.mk-campaign-wallet-card p { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--mk-muted); }
+.mk-campaign-sequence { opacity: 1; transition: opacity .4s; }
+.mk-campaign-sequence.is-fading { opacity: 0; }
+.mk-campaign-demo figcaption { text-align: center; font-size: 10px; color: var(--mk-muted); margin-top: 15px; }
+.mk-campaign-accessible { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mk-campaign-demo:not(.is-running) * { animation-play-state: paused; }
+@keyframes mk-campaign-blink { to { opacity: 0; } }
+@keyframes mk-campaign-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 959px) { .mk-campaign-schedule-row { grid-template-columns: 1fr; } .mk-campaign-title, .mk-campaign-composer, .mk-campaign-history-panel { padding-inline: 18px; } .mk-campaign-title { align-items: flex-start; } .mk-campaign-title h3 { font-size: 18px; } }
+@media (max-width: 699px) { .mk-campaign-demo { max-width: 500px; } .mk-campaign-text { font-size: 14px; } .mk-campaign-wallet { margin-inline: 0; } }
+@media (prefers-reduced-motion: reduce) { .mk-campaign-demo * { animation: none; transition: none; } }

@@ -1,11 +1,15 @@
+import { POSTER_STUDIO_ENABLED } from "./posterStudio/feature.js";
 export const MERCHANT_MANAGEMENT_ROUTES = Object.freeze({
+  ...(POSTER_STUDIO_ENABLED ? { "/merchant/poster-studio": "poster-studio" } : {}),
   "/merchant": "overview",
   "/merchant/": "overview",
   "/merchant/customers": "customers",
   "/merchant/activity": "activity",
   "/merchant/marketing": "marketing",
   "/merchant/get-customers": "get-customers",
+  "/merchant/counter": "counter",
   "/merchant/account": "account",
+  "/merchant/loyalty-settings": "loyalty-settings",
 });
 
 export function resolveMerchantManagementPage(pathname) {

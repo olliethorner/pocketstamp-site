@@ -37,6 +37,7 @@ export function getScannerActivityLabel(type) {
   return {
     stamp_added: "Stamp added",
     reward_redeemed: "Reward redeemed",
+    birthday_reward_redeemed: "Birthday reward redeemed",
     stamps_adjusted: "Stamp count updated",
     stamp_undone: "Stamp undone",
   }[type] || "Scan";

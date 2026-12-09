@@ -1,5 +1,6 @@
-export function buildScannerScanRequest({ deviceToken, scanValue, requestId }) {
-  return { deviceToken, scanValue, requestId };
+export function buildScannerScanRequest({ deviceToken, scanValue, requestId, birthdayPurchase }) {
+  return { deviceToken, scanValue, requestId, birthdayRewardsSupported: true,
+    ...(birthdayPurchase ? { action: "birthday_purchase", eventId: birthdayPurchase.eventId, birthdayRewardYear: birthdayPurchase.birthdayRewardYear } : {}) };
 }
 
 export function buildScannerLookupRequest({ deviceToken, scanValue, pass = {} }) {
@@ -26,8 +27,8 @@ export function buildScannerAdjustmentRequest({ deviceToken, stamps, note, reque
   };
 }
 
-export function buildScannerRedemptionRequest({ action = {}, requestId }) {
-  return { ...action, requestId };
+export function buildScannerRedemptionRequest({ action = {}, requestId, rewardType, birthdayRewardYear }) {
+  return { ...action, requestId, ...(rewardType === "birthday" ? { rewardType, birthdayRewardYear } : {}) };
 }
 
 export function buildScannerUndoRequest({ action = {} }) {

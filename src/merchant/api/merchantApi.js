@@ -1,5 +1,14 @@
-const API_BASE_URL = "https://pocketstamp-wallet-backend-production.up.railway.app";
+import { PUBLIC_LAUNCH_PREVIEW } from "../../publicLaunchPreview.js";
+// Normal builds retain the existing API; the dedicated preview uses its isolated same-origin proxy.
+const localBackend = import.meta.env?.DEV && /^http:\/\/(127\.0\.0\.1|localhost):[0-9]+$/.test(import.meta.env.VITE_POCKETSTAMP_BACKEND_URL || "")
+  ? import.meta.env.VITE_POCKETSTAMP_BACKEND_URL : null;
+const API_BASE_URL = PUBLIC_LAUNCH_PREVIEW ? "" : localBackend || "https://pocketstamp-wallet-backend-production.up.railway.app";
 
+let sessionAuthority = null;
+export function setMerchantSessionAuthority(authority) {
+  sessionAuthority = authority;
+  return () => { if (sessionAuthority === authority) sessionAuthority = null; };
+}
 let authenticationFailureHandler = null;
 let authenticationFailureNotified = false;
 
@@ -36,7 +45,7 @@ function notifyAuthenticationFailure(error) {
   authenticationFailureHandler(error);
 }
 
-async function requestMerchantJson(path, options = {}, { authenticated = false } = {}) {
+async function requestMerchantJson(path, options = {}, { authenticated = false, authenticatedToken = null } = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
@@ -53,7 +62,7 @@ async function requestMerchantJson(path, options = {}, { authenticated = false }
   } catch (parseError) {
     parseError.status = response.status;
     parseError.responseText = text;
-    if (authenticated) notifyAuthenticationFailure(parseError);
+    if (authenticated && (!sessionAuthority || sessionAuthority.isCurrent(authenticatedToken))) notifyAuthenticationFailure(parseError);
     throw parseError;
   }
 
@@ -66,7 +75,7 @@ async function requestMerchantJson(path, options = {}, { authenticated = false }
     error.status = response.status;
     error.code = payload?.result || null;
     error.responseText = text;
-    if (authenticated) notifyAuthenticationFailure(error);
+    if (authenticated && (!sessionAuthority || sessionAuthority.isCurrent(authenticatedToken))) notifyAuthenticationFailure(error);
     throw error;
   }
 
@@ -77,7 +86,8 @@ function withMerchantSession(accessToken) {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-function requestAuthenticatedMerchantJson(accessToken, path, options = {}) {
+async function requestAuthenticatedMerchantJson(accessToken, path, options = {}) {
+  if (sessionAuthority) accessToken = await sessionAuthority.token(accessToken);
   return requestMerchantJson(
     path,
     {
@@ -87,7 +97,7 @@ function requestAuthenticatedMerchantJson(accessToken, path, options = {}) {
         ...options.headers,
       },
     },
-    { authenticated: true },
+    { authenticated: true, authenticatedToken: accessToken },
   );
 }
 
@@ -99,11 +109,11 @@ export function loginMerchant(email, password) {
 }
 
 export function refreshMerchantSession(refreshToken) {
-  return requestMerchantJson("/api/auth/refresh", { method: "POST", body: JSON.stringify({ refreshToken }) });
+  return requestMerchantJson("/api/auth/refresh", { method: "POST", body: JSON.stringify({ refreshToken }), signal: AbortSignal.timeout(15000) });
 }
 
 export function logoutMerchant(accessToken) {
-  return requestAuthenticatedMerchantJson(accessToken, "/api/auth/logout", { method: "POST" });
+  return requestMerchantJson("/api/auth/logout", { method: "POST", headers: withMerchantSession(accessToken) });
 }
 
 export function requestMerchantPasswordRecovery(email) {
@@ -208,4 +218,38 @@ export function cancelMerchantCampaign(accessToken, campaignId) {
       method: "POST",
     },
   );
+}
+
+export function fetchCustomerSetup(token) { return requestAuthenticatedMerchantJson(token, "/api/merchant/customer-setup", { signal: AbortSignal.timeout(15000) }); }
+export function completeCustomerSetup(token, kind) {
+  if (!["scanner", "google"].includes(kind)) throw new Error("Invalid setup action");
+  return requestAuthenticatedMerchantJson(token, `/api/merchant/customer-setup/${kind}`, { method:"POST", body:"{}", signal: AbortSignal.timeout(25000) });
+}
+export function fetchCustomerAsset(token, id) { return requestAuthenticatedMerchantJson(token, `/api/merchant/customer-setup/assets/${encodeURIComponent(id)}/url`, { signal: AbortSignal.timeout(15000) }); }
+
+export function getMerchantRetention(accessToken) {
+  return requestAuthenticatedMerchantJson(accessToken, "/api/merchant/customer-setup/retention");
+}
+export function updateMerchantRetention(accessToken, change) {
+  return requestAuthenticatedMerchantJson(accessToken, "/api/merchant/customer-setup/retention", { method: "PUT", body: JSON.stringify(change) });
+}
+
+export function fetchMerchantSubscription(accessToken) { return requestAuthenticatedMerchantJson(accessToken,"/api/merchant/subscription",{signal:AbortSignal.timeout(20000)}); }
+export function cancelMerchantSubscription(accessToken,body) { return requestAuthenticatedMerchantJson(accessToken,"/api/merchant/subscription/cancel",{method:"POST",body:JSON.stringify(body),signal:AbortSignal.timeout(25000)}); }
+
+export function fetchMerchantActivation(token, {signal} = {}) { return requestAuthenticatedMerchantJson(token, "/api/merchant/activation", {signal:signal || AbortSignal.timeout(15000)}); }
+export function recordLaunchKitAccess(token, {signal} = {}) { return requestAuthenticatedMerchantJson(token, "/api/merchant/activation/launch-kit/access", {method:"POST",body:"{}",signal:signal || AbortSignal.timeout(15000)}); }
+export function fetchLaunchKitAsset(token,id) { return requestAuthenticatedMerchantJson(token, `/api/merchant/activation/assets/${encodeURIComponent(id)}/url`, {signal:AbortSignal.timeout(15000)}); }
+export function fetchCounterDevices(token) { return requestAuthenticatedMerchantJson(token, "/api/merchant/counter-devices", {signal:AbortSignal.timeout(15000)}); }
+export function createCounterPairing(token, body) { return requestAuthenticatedMerchantJson(token, "/api/merchant/counter-devices/pairings", {method:"POST",body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}); }
+export function renameCounterDevice(token, id, body) { return requestAuthenticatedMerchantJson(token, `/api/merchant/counter-devices/${encodeURIComponent(id)}/rename`, {method:"POST",body:JSON.stringify(body),signal:AbortSignal.timeout(15000)}); }
+export function revokeCounterDevice(token,id) { return requestAuthenticatedMerchantJson(token, `/api/merchant/counter-devices/${encodeURIComponent(id)}/revoke`, {method:"POST",body:"{}",signal:AbortSignal.timeout(15000)}); }
+
+// Direction B reporting is on demand; existing endpoints remain compatible.
+export function fetchMerchantReporting(accessToken, view, query = {}, signal) {
+  const routes = { summary: '/api/merchant/analytics', history: '/api/merchant/analytics/history', activity: '/api/merchant/analytics/activity', customers: '/api/merchant/reporting/customers' };
+  const { customerId, ...parameters } = query;
+  const route = view === 'detail' ? `/api/merchant/reporting/customers/${encodeURIComponent(customerId)}` : routes[view];
+  if (!route) throw new Error('Unknown report.');
+  return requestAuthenticatedMerchantJson(accessToken, `${route}?${new URLSearchParams(parameters)}`, { signal });
 }

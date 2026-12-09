@@ -1380,6 +1380,14 @@
   font-size: 9px;
   color: var(--mk-muted);
 }
+.mk-dashboard-capture,
+.mk-dashboard-capture img {
+  display: block;
+  width: 100%;
+}
+.mk-dashboard-capture img {
+  height: auto;
+}
 .mk-dashboard-app {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
@@ -1665,7 +1673,10 @@
   max-width: 1040px;
   margin: 90px auto 0;
 }
-.mk-offer-copy h3 {
+.mk-offer:first-child {
+  margin-top: 0;
+}
+.mk-offer-copy h2 {
   font-size: 38px;
   font-weight: 600;
   line-height: 1.12;
@@ -1762,7 +1773,7 @@
   max-width: 560px;
 }
 .mk-final {
-  background: var(--mk-blue);
+  background: #2456c4;
   color: white;
   text-align: center;
   padding: 95px 0;
@@ -1908,7 +1919,16 @@
     height: 39px;
   }
   .mk-hero {
-    padding-top: 43px;
+    padding-top: 28px;
+  }
+  .mk-hero .mk-eyebrow-pill {
+    max-width: 100%;
+    margin: 0 0 18px;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .mk-hero .mk-eyebrow-pill > span {
+    flex-shrink: 0;
   }
   .mk-eyebrow-pill {
     font-size: 9px;
@@ -1918,13 +1938,13 @@
   .mk-hero h1 {
     font-size: clamp(36px, 8.9vw, 54px);
     letter-spacing: -0.052em;
-    margin-top: 23px;
+    margin-top: 0;
   }
   .mk-hero-intro {
     font-size: 15px;
-    line-height: 1.75;
+    line-height: 1.6;
     max-width: 420px;
-    margin-top: 23px;
+    margin-top: 18px;
   }
   .mk-hero-benefits {
     gap: 9px 17px;
@@ -1941,11 +1961,11 @@
     gap: 10px;
   }
   .mk-hero .mk-actions {
-    margin-top: 25px;
+    margin-top: 20px;
     gap: 9px;
   }
   .mk-hero-product {
-    margin-top: 39px;
+    margin-top: 28px;
     padding-bottom: 48px;
   }
   .mk-phone {
@@ -2465,7 +2485,7 @@
   .mk-offer-package {
     padding: 28px;
   }
-  .mk-offer-copy h3,
+  .mk-offer-copy h2,
   .mk-offer-package h3 {
     font-size: 32px;
   }
@@ -2495,7 +2515,7 @@
     gap: 30px;
     margin-top: 50px;
   }
-  .mk-offer-copy h3 {
+  .mk-offer-copy h2 {
     font-size: 33px;
   }
   .mk-offer-copy > p:not(.mk-eyebrow) {
@@ -2963,3 +2983,11 @@
     font-size: 60px;
   }
 }
+
+/* Market choice uses the existing pricing surface and keeps a single offer centered. */
+.mk-market-selector { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 20px 0; font-size: 15px; }
+.mk-market-selector select { font: inherit; color: inherit; background: white; border: 1px solid var(--mk-line, #dce3ef); border-radius: 10px; padding: 10px 14px; max-width: 100%; }
+.mk-price-grid.mk-price-grid-single { grid-template-columns: minmax(0, 540px); justify-content: center; }
+
+/* One clear entry into anonymous card building. */
+.mk-hero-start-note { margin-top: 18px; color: var(--mk-muted); font-size: 14px; line-height: 1.65; }

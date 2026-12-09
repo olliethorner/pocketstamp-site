@@ -1,8 +1,14 @@
 export function getReminderStats(summary) {
-  return {
-    sentThisMonth: summary?.sentThisMonth ?? 0,
-    scheduled: summary?.scheduled ?? 0,
-  };
+  const count = key => Number.isInteger(summary?.[key]) && summary[key] >= 0 ? summary[key] : 0;
+  return { sentThisMonth: count("automatedRemindersSentThisMonth"), scheduled: count("scheduledReminderDeliveries"), sending: count("sending"), suppressed: count("suppressed"), failed: count("failed"), deliveryUnknown: count("deliveryUnknown"), partiallyDelivered: count("partiallyDelivered") };
+}
+export function getReminderStatusPresentation(event) {
+  const status = typeof event === "string" ? event : event?.status;
+  const labels = { scheduled: "Scheduled", sending: "Sending", sent: "Sent to Wallet/provider", suppressed: "Suppressed — no longer relevant", skipped: "Skipped", failed: "Failed", delivery_unknown: "Outcome uncertain — needs attention", partially_delivered: "Partially delivered" };
+  return labels[status] || "Outcome uncertain — needs attention";
+}
+export function getReminderTypeLabel(type) {
+  return { halfway: "Halfway", almost_there: "Almost there", reward_ready: "Reward ready", birthday: "Birthday", win_back: "Win-back" }[type] || "Loyalty reminder";
 }
 
 export function getReminderBehaviours(birthdayRewardsEnabled) {

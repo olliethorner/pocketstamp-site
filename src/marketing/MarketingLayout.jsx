@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, Menu, X } from "lucide-react";
 import { SALES_EMAIL } from "../contactEmails.js";
-import { demoHref, demoJoinUrl } from "./marketingContent.js";
+import { signupCta } from "./marketingContent.js";
 
 export function Brand() {
   return (
@@ -57,7 +57,6 @@ export function CheckList({ items }) {
 }
 
 const links = [
-  ["#how-it-works", "How it works"],
   ["#system", "Product"],
   ["#retention", "Retention"],
   ["/pricing", "Pricing"],
@@ -139,8 +138,8 @@ export function Navigation({ currentPage = "home" }) {
             <a className="mk-login" href="/merchant">
               Merchant login
             </a>
-            <Button href={demoHref} arrow>
-              Book a demo
+            <Button href={signupCta.href} arrow>
+              {signupCta.label}
             </Button>
             <button
               className="mk-menu-toggle"
@@ -196,13 +195,9 @@ export function Navigation({ currentPage = "home" }) {
               Merchant login
               <ArrowUpRight size={20} />
             </a>
-            <a href="/download">
-              Scanner App
-              <ArrowUpRight size={20} />
-            </a>
           </nav>
-          <Button href={demoHref} arrow onClick={closeMenu}>
-            Book a demo
+          <Button href={signupCta.href} arrow onClick={closeMenu}>
+            {signupCta.label}
           </Button>
         </div>
       )}
@@ -217,14 +212,13 @@ export function Footer() {
         <div className="mk-footer-main">
           <div>
             <Brand />
-            <p>Wallet loyalty for independent cafés.</p>
+            <p>Wallet loyalty for local independents.</p>
           </div>
           <div>
             <a href="/pricing">Pricing</a>
             <a href="/contact">Contact</a>
-            <a href={demoJoinUrl}>Try the demo card</a>
+            <a href={signupCta.href}>Get started</a>
             <a href="/merchant">Merchant login</a>
-            <a href="/download">PocketStamp Scanner · Android Download</a>
           </div>
           <a href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</a>
         </div>

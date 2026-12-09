@@ -1,0 +1,38 @@
+name: Frontend release contract
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  compiled-frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm run test:publication
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run test:release-contract
+      - run: npm run build:contract
+      - run: npm run test:release-negative
+      - run: node release/validate-artifact.mjs dist release-results ${{ matrix.engine }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: frontend-${{ matrix.engine }}-evidence
+          path: |
+            release-results/
+            dist/release-build.json
+          retention-days: 14

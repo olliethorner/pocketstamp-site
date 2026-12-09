@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Wallet,
@@ -8,7 +8,6 @@ import {
   ScanLine,
   Sparkles,
   Plus,
-  Check,
 } from "lucide-react";
 import {
   Navigation,
@@ -17,25 +16,27 @@ import {
   SectionHeading,
   CheckList,
 } from "./MarketingLayout.jsx";
-import { demoHref } from "./marketingContent.js";
+import { signupCta, salesHref } from "./marketingContent.js";
 import {
-  pricing,
-  pounds,
-  annualSaving,
-  hardwareFirstYear,
+  pricing as gbPricing,
+  marketPricing,
   vatQualifier,
   includedFeatures,
-  pricingFaqs,
 } from "./pricingContent.js";
 import "./marketing.css";
 
 const featureIcons = [Wallet, Bell, Send, LayoutDashboard, ScanLine, Sparkles];
 
 export default function PricingPage() {
+  const [country, setCountry] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("country") === "US" ? "US" : "GB");
+  const offer = marketPricing(country), pricing = { ...gbPricing, monthly: offer.monthly, annual: offer.annual };
+  const pounds = offer.money, annualSaving = offer.annualSaving, pricingFaqs = offer.faqs;
+  const startHref = country === "GB" ? signupCta.href : "/get-started?country=US";
   useEffect(() => {
-    const title = "PocketStamp Pricing | £49/month per café";
-    const description =
-      "Every PocketStamp software feature for £49/month per café. Pay £539 yearly, or choose supplied counter hardware for £299 setup plus £49/month with a 12-month minimum commitment.";
+    const offer = marketPricing(country);
+    const title = country === "GB" ? `PocketStamp Pricing | ${offer.money(offer.monthly)}/month per location` : `PocketStamp US Pricing | ${offer.money(offer.monthly)}/month per location`;
+    const description = country === "US" ? `PocketStamp software: ${offer.money(offer.monthly)}/month or ${offer.money(offer.annual)}/year per location — one month free, plus applicable sales tax. No setup fee or trial. Software Scanner included.` :
+      `Every PocketStamp feature for ${offer.money(offer.monthly)}/month or ${offer.money(offer.annual)}/year per location — one month free. Scan Wallet cards using a phone, tablet or computer you already have.`;
     const canonical = "https://www.getpocketstamp.com/pricing";
     document.title = title;
     document
@@ -50,7 +51,7 @@ export default function PricingPage() {
       ['meta[name="twitter:description"]', description],
     ])
       document.querySelector(selector)?.setAttribute("content", value);
-  }, []);
+  }, [country]);
 
   return (
     <div className="mk-site mk-pricing">
@@ -59,27 +60,28 @@ export default function PricingPage() {
         <section className="mk-pricing-intro">
           <div className="mk-container">
             <p className="mk-eyebrow mk-eyebrow-pill">
-              <span /> Simple café loyalty
+              <span /> Simple business loyalty
             </p>
+            <label className="mk-market-selector">Pricing for <select value={country} onChange={event => setCountry(event.target.value)} aria-label="Pricing country"><option value="GB">United Kingdom · GBP</option><option value="US">United States · USD</option></select></label>
+            {country === "US" && <p role="status">US prices exclude applicable sales tax. Your tax and total are shown before payment.</p>}
             <h1>
               Simple pricing.
               <br />
               <span>Everything included.</span>
             </h1>
             <p>
-              One complete loyalty platform for your café.
-              <br className="mk-pricing-desktop-break" /> Choose software only,
-              or add a dedicated PocketStamp counter setup.
+              One complete loyalty platform for your business.
+              <br className="mk-pricing-desktop-break" /> All features included. Pay monthly or yearly.
             </p>
           </div>
         </section>
 
         <section
           className="mk-pricing-plans"
-          aria-label="PocketStamp pricing options"
+          aria-label="PocketStamp subscription"
         >
           <div className="mk-container">
-            <div className="mk-price-grid">
+            <div className="mk-price-grid mk-price-grid-single">
               <article
                 className="mk-price-card mk-price-recommended"
                 aria-labelledby="software-plan"
@@ -88,20 +90,17 @@ export default function PricingPage() {
                   <span className="mk-plan-icon">
                     <Wallet size={23} aria-hidden="true" />
                   </span>
-                  <span className="mk-recommended">
-                    <Check size={14} aria-hidden="true" /> Recommended
-                  </span>
                 </div>
                 <h2 id="software-plan">PocketStamp</h2>
                 <p className="mk-plan-description">
-                  The complete software. Made for your café.
+                  The complete software. Made for your business.
                 </p>
                 <div className="mk-price">
                   <strong>{pounds(pricing.monthly)}</strong>
-                  <span>/ month</span>
+                  <span>/month</span>
                 </div>
                 <p className="mk-price-basis">
-                  per café{vatQualifier && ` · ${vatQualifier}`}
+                  per location · Billed monthly{country === "US" ? " · plus applicable sales tax" : vatQualifier && ` · ${vatQualifier}`}
                 </p>
                 <p className="mk-plan-promise">
                   Every software feature included.
@@ -111,76 +110,24 @@ export default function PricingPage() {
                     "Your branded Apple Wallet + Google Wallet card",
                     "Stamps, rewards and merchant tools",
                     "Reminders and campaigns where supported",
-                    "Use your own compatible counter equipment",
+                    "Software Scanner included — use your phone, tablet or computer",
                   ]}
                 />
                 <div className="mk-plan-annual">
                   <span>Pay annually, get one month free</span>
                   <p>
-                    <strong>{pounds(pricing.annual)}/year per café</strong>{" "}
-                    <span>instead of {pounds(pricing.monthly * 12)}</span>
+                    <strong>{pounds(pricing.annual)}/year per location</strong>{" "}
+
                   </p>
                   <small>
-                    12 months of software. Save {pounds(annualSaving)}.
+                    Billed annually. Save {pounds(annualSaving)}.
                   </small>
                 </div>
-                <Button href={demoHref} arrow>
-                  Book a demo
-                </Button>
-              </article>
-              <article
-                className="mk-price-card mk-price-hardware"
-                aria-labelledby="hardware-plan"
-              >
-                <div className="mk-plan-top">
-                  <span className="mk-plan-icon">
-                    <ScanLine size={23} aria-hidden="true" />
-                  </span>
-                  <span className="mk-hardware-label">
-                    Supplied counter setup
-                  </span>
-                </div>
-                <h2 id="hardware-plan">PocketStamp + Hardware</h2>
-                <p className="mk-plan-description">
-                  The same software, with a dedicated counter setup.
-                </p>
-                <div className="mk-price">
-                  <strong>{pounds(pricing.hardwareSetup)}</strong>
-                  <span>one-off setup</span>
-                </div>
-                <p className="mk-hardware-monthly">
-                  + <strong>{pounds(pricing.monthly)}/month</strong> per café
-                </p>
-                <p className="mk-price-basis">
-                  {pricing.hardwareMonths}-month minimum commitment
-                  {vatQualifier && ` · ${vatQualifier}`}
-                </p>
-                <p className="mk-plan-promise">
-                  Same complete PocketStamp software.
-                </p>
-                <CheckList
-                  items={[
-                    "Dedicated PocketStamp counter hardware",
-                    "Supplied and configured for your café",
-                    "Tablet and scanner setup for PocketStamp scanning",
-                    "Merchant setup and onboarding",
-                  ]}
-                />
-                <div className="mk-hardware-detail">
-                  <p>
-                    First-year total:{" "}
-                    <strong>{pounds(hardwareFirstYear)}</strong>
-                  </p>
-                  <p>The software annual discount does not apply.</p>
-                </div>
-                <Button href={demoHref} secondary arrow>
-                  Talk to us
+                <Button href={startHref} arrow>
+                  {signupCta.label}
                 </Button>
               </article>
             </div>
-            <p className="mk-pricing-shared-note">
-              One complete product. Choose how you set up your counter.
-            </p>
           </div>
         </section>
 
@@ -192,7 +139,7 @@ export default function PricingPage() {
               centered
             >
               <p>
-                Every software feature is included in both options. No feature
+                Every software feature is included. No feature
                 tiers.
                 <br className="mk-pricing-desktop-break" /> No extra software
                 charge to unlock marketing tools.
@@ -214,74 +161,29 @@ export default function PricingPage() {
             </div>
             <p className="mk-pricing-provider-note">
               Reminder availability and notification behaviour depend on the
-              Wallet provider and your café’s configuration.
+              Wallet provider and your business’s configuration.
             </p>
-          </div>
-        </section>
-
-        <section className="mk-section">
-          <div className="mk-container">
-            <SectionHeading
-              eyebrow="Your café, your setup"
-              title="The choice is at the counter."
-              centered
-            >
-              <p>
-                Marketing, reminders and your dashboard are included with either
-                option.
-              </p>
-            </SectionHeading>
-            <div className="mk-setup-comparison">
-              <div>
-                <p className="mk-eyebrow">Software only</p>
-                <h3>Keep the setup that works for you.</h3>
-                <p>
-                  The complete PocketStamp platform without PocketStamp
-                  supplying dedicated counter equipment. We’ll confirm your
-                  scanner setup and compatibility during onboarding.
-                </p>
-                <span>
-                  <Check size={16} aria-hidden="true" /> Full software included
-                </span>
-              </div>
-              <div>
-                <p className="mk-eyebrow">With hardware</p>
-                <h3>Let us supply your counter setup.</h3>
-                <p>
-                  Dedicated PocketStamp counter hardware, supplied and
-                  configured for your café. Includes the tablet and scanner
-                  setup used for PocketStamp scanning.
-                </p>
-                <span>
-                  <Check size={16} aria-hidden="true" /> Same full software +
-                  hardware setup
-                </span>
-              </div>
-            </div>
           </div>
         </section>
 
         <section className="mk-annual-section" aria-labelledby="annual-title">
           <div className="mk-container mk-annual-callout">
             <div>
-              <p className="mk-eyebrow">Software annual offer</p>
+              <p className="mk-eyebrow">Annual billing</p>
               <h2 id="annual-title">Pay yearly. Get a month on us.</h2>
               <p>
                 12 months of PocketStamp software for {pounds(pricing.annual)}{" "}
-                per café.
+                per location.
                 <br />
                 Save {pounds(annualSaving)} compared with twelve monthly
                 payments.
               </p>
-              <p className="mk-annual-only">
-                Available on the software-only offer.
-                {vatQualifier && ` ${vatQualifier}`}
-              </p>
+              {vatQualifier && <p className="mk-annual-only">{vatQualifier}</p>}
             </div>
             <div className="mk-annual-figure">
               <span>12 months. Pay for 11.</span>
               <strong>{pounds(pricing.annual)}</strong>
-              <span>/ year per café</span>
+              <span>/ year per location</span>
             </div>
           </div>
         </section>
@@ -292,8 +194,8 @@ export default function PricingPage() {
               eyebrow="A few useful answers"
               title="Clear before you start."
             >
-              <p>Choosing your software and counter setup.</p>
-              <a href={demoHref} className="mk-text-link">
+              <p>Everything you need to know about your subscription.</p>
+              <a href={salesHref} className="mk-text-link">
                 Talk it through with us{" "}
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
@@ -319,9 +221,9 @@ export default function PricingPage() {
               <br />
               customers back?
             </h2>
-            <p>See how PocketStamp fits your café.</p>
-            <Button href={demoHref} arrow>
-              Book a demo
+            <p>See how PocketStamp fits your business.</p>
+            <Button href={startHref} arrow>
+              {signupCta.label}
             </Button>
           </div>
         </section>

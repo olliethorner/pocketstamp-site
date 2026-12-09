@@ -1,3 +1,10 @@
+import AssistedAdmin from "./assisted/AssistedAdmin.jsx";
+import { assistedEnabled } from "./assisted/api.js";
+import { PUBLIC_LAUNCH_PREVIEW } from "./publicLaunchPreview.js";
+import { markets, marketFor } from "./markets/market.js";
+import AuthShell from "./merchant/AuthShell.jsx";
+import { Brand } from "./marketing/MarketingLayout.jsx";
+import BrandedState from "./BrandedState.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SUPPORT_LINE } from "./contactEmails.js";
 import {
@@ -21,9 +28,17 @@ import { CrmAccountPage, CrmCafesPage } from "./AdminCrm.jsx";
 import { clearAdminCrmCache, getAccountLists, getMerchantSummary, setAccountList, setMerchantSummary } from "./adminCrmCache.js";
 import PosCompatibilityPage from "./PosCompatibilityPage.jsx";
 import { invitationAccessToken, SAFE_ERROR, setInvitedAdminPassword, signOutInvitationSession, validateAdminInvitation } from "./adminActivation.js";
+import {
+  buildOnboardingWalletLocationPayload,
+  buildWalletLocationMutation,
+  normalizeWalletLocationConfiguration,
+  validateWalletCoordinates,
+  WALLET_COORDINATE_SOURCES,
+  walletCoordinateSourceLabel,
+} from "./walletLocationConfig.js";
 
 const ADMIN_API_BASE_URL = import.meta.env.VITE_POCKETSTAMP_BACKEND_URL;
-const PUBLIC_SITE_BASE_URL = "https://getpocketstamp.com";
+const PUBLIC_SITE_BASE_URL = PUBLIC_LAUNCH_PREVIEW ? window.location.origin : "https://getpocketstamp.com";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const ADMIN_SESSION_STORAGE_KEY = "pocketstampAdminSession";
@@ -32,9 +47,15 @@ const ADMIN_ACCESS_REQUIRED_MESSAGE = "You are signed in, but this account does 
 
 const initialOnboardingForm = {
   cafeName: "",
+  operatingCountry: "GB", locationTimezone: "Europe/London", addressCity: "", addressRegion: "", addressPostalCode: "",
   merchantSlug: "",
   locationName: "",
   address: "",
+  latitude: "",
+  longitude: "",
+  coordinatesSource: "",
+  coordinatesVerifiedAt: "",
+  walletLocationRelevanceEnabled: false,
   contactName: "",
   contactEmail: "",
   contactPhone: "",
@@ -67,7 +88,7 @@ const initialOnboardingForm = {
 };
 
 const wizardSteps = [
-  "Café details",
+  "Business details",
   "Loyalty offer",
   "Branding",
   "Hardware / setup",
@@ -75,9 +96,9 @@ const wizardSteps = [
 ];
 
 const themeModeOptions = [
-  ["premium_dark", "Premium dark (recommended)", "Recommended. Uses a premium darker Wallet card with café colour as an accent."],
+  ["premium_dark", "Premium dark (recommended)", "Recommended. Uses a premium darker Wallet card with business colour as an accent."],
   ["light_clean", "Light clean", "Uses a lighter card while keeping readability safe."],
-  ["brand_bold", "Brand bold", "Uses more of the café brand colour while keeping contrast safe."],
+  ["brand_bold", "Brand bold", "Uses more of the business brand colour while keeping contrast safe."],
   ["custom", "Custom", "Advanced. PocketStamp may still adjust unsafe colours for readability."],
 ];
 
@@ -343,7 +364,7 @@ function getMerchantName(merchant) {
     merchant.merchantName,
     merchant.name,
     merchant.businessName,
-    "Untitled café",
+    "Untitled business",
   );
 }
 
@@ -1034,11 +1055,11 @@ function GeneratedAssetsCard({ merchantId, accessToken, initialSummary = null, i
 }
 
 function buildWelcomeEmail(form, links) {
-  const subject = `Welcome to PocketStamp, ${form.cafeName || "your café"}`;
+  const subject = `Welcome to PocketStamp, ${form.cafeName || "your business"}`;
   const body = [
     `Hi ${form.contactName || "there"},`,
     "",
-    `${form.cafeName || "Your café"} is set up in PocketStamp.`,
+    `${form.cafeName || "Your business"} is set up in PocketStamp.`,
     "",
     `Join URL: ${links.joinUrl || "Not returned"}`,
     `Merchant owner setup: ${links.merchantSetupUrl || "Ask PocketStamp to resend your setup link."}`,
@@ -1295,19 +1316,20 @@ async function copyRichEmailToClipboard({ html = "", text = "" }) {
 
 function AdminShell({ children, active, adminContext, onLogout, onNavigate }) {
   const navItems = [
-    ["/admin/onboard", "Onboard Café"],
-    ["/admin/cafes", "Cafés"],
+    ...(assistedEnabled && adminContext?.role === "owner" ? [["/admin/assisted", "Assisted onboarding"]] : []),
+    ["/admin/onboard", "Onboard Business"],
+    ["/admin/cafes", "Businesses"],
     ["/admin/pos-compatibility", "POS Compatibility"],
     ["/admin/account", "My Account"],
   ];
 
   return (
-    <main className="ps-dashboard min-h-screen text-[var(--ps-espresso)]">
+    <main className="ps-brand-surface ps-dashboard min-h-screen text-[var(--ps-espresso)]">
       <header className="border-b border-[var(--ps-border)] bg-[rgba(255,253,248,0.92)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <a href="/admin/onboard" onClick={(event) => { event.preventDefault(); onNavigate?.("/admin/onboard"); }} className="flex items-center gap-3 text-[var(--ps-espresso)] no-underline">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--ps-espresso)] text-sm font-bold text-white">
-              PS
+            <span className="mk-brand-mark" aria-hidden="true">
+              P<span />
             </span>
             <span>
               <span className="block text-lg font-semibold">PocketStamp Admin</span>
@@ -1371,6 +1393,107 @@ function TextInput({ multiline = false, ...props }) {
   }
 
   return <input {...props} className={className} />;
+}
+
+function WalletLocationFields({ form, onChange }) {
+  const validation = validateWalletCoordinates({
+    latitude: form.latitude,
+    longitude: form.longitude,
+    coordinatesSource: form.coordinatesSource,
+    enabled: form.walletLocationRelevanceEnabled,
+  });
+  const canEnable = validation.verified;
+
+  return (
+    <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200 md:col-span-2" aria-labelledby="onboarding-wallet-location-title">
+      <p className="ps-eyebrow">Location-aware Wallet</p>
+      <h2 id="onboarding-wallet-location-title" className="mt-2 text-xl font-semibold">Help Apple Wallet recognise this business</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Apple Wallet can surface the loyalty card when customers are near this location.</p>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <Field label="Latitude">
+          <TextInput type="number" inputMode="decimal" step="any" min="-90" max="90" value={form.latitude} onChange={(event) => onChange("latitude", event.target.value)} placeholder="51.05066" />
+        </Field>
+        <Field label="Longitude">
+          <TextInput type="number" inputMode="decimal" step="any" min="-180" max="180" value={form.longitude} onChange={(event) => onChange("longitude", event.target.value)} placeholder="-2.88813" />
+        </Field>
+        <Field label="Coordinate verification">
+          <select className="ps-input min-h-[2.9rem]" value={form.coordinatesSource} onChange={(event) => onChange("coordinatesSource", event.target.value)}>
+            <option value="">Not verified</option>
+            {WALLET_COORDINATE_SOURCES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </Field>
+        <div className="rounded-xl bg-[#fbfaf7] p-4 ring-1 ring-slate-100">
+          <p className="text-sm font-semibold">Verification status</p>
+          <p className={`mt-1 text-sm ${validation.verified ? "text-emerald-700" : "text-amber-700"}`}>{validation.verified ? "Verified coordinate pair" : "Coordinates need verification"}</p>
+        </div>
+      </div>
+      <label className={`mt-5 flex items-start gap-3 rounded-xl p-4 ring-1 ${canEnable ? "bg-[#fbfaf7] ring-slate-100" : "bg-slate-50 text-slate-500 ring-slate-200"}`}>
+        <input type="checkbox" checked={form.walletLocationRelevanceEnabled} disabled={!canEnable} onChange={(event) => onChange("walletLocationRelevanceEnabled", event.target.checked)} className="mt-1 h-4 w-4" />
+        <span><span className="block font-semibold">Enable nearby Wallet relevance</span><span className="mt-1 block text-sm leading-6">Verified coordinates are required before nearby Wallet relevance can be enabled.</span></span>
+      </label>
+      {validation.errors.length ? <p role="alert" className="mt-3 text-sm font-semibold text-amber-700">{validation.errors[0]}</p> : null}
+    </section>
+  );
+}
+
+function NearbyWalletAdminCard({ merchantId, locationId, loyaltyProgramId, accessToken }) {
+  const [configuration, setConfiguration] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [state, setState] = useState(() => locationId && loyaltyProgramId ? "loading" : "unavailable");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!locationId || !loyaltyProgramId) return undefined;
+    const query = new URLSearchParams({ locationId, loyaltyProgramId });
+    adminFetch(`/api/admin/merchants/${merchantId}/wallet-location-relevance?${query}`, {}, accessToken)
+      .then((payload) => {
+        if (!active) return;
+        const next = normalizeWalletLocationConfiguration(payload);
+        setConfiguration(next); setDraft(next); setState("ready");
+      })
+      .catch((error) => { if (active) { setState("error"); setMessage(error.message || "Nearby Wallet configuration is not available yet."); } });
+    return () => { active = false; };
+  }, [accessToken, locationId, loyaltyProgramId, merchantId]);
+
+  async function save() {
+    setState("saving"); setMessage("");
+    try {
+      const draftValidation = validateWalletCoordinates(draft);
+      const body = configuration?.enabled && !draft.enabled && draftValidation.errors.length
+        ? { locationId: draft.locationId, loyaltyProgramId: draft.loyaltyProgramId, enabled: false }
+        : buildWalletLocationMutation(draft);
+      const payload = await adminFetch(`/api/admin/merchants/${merchantId}/wallet-location-relevance`, { method: "PATCH", body: JSON.stringify(body) }, accessToken);
+      const authoritative = normalizeWalletLocationConfiguration(payload);
+      setConfiguration(authoritative); setDraft(authoritative); setState("ready");
+      setMessage(authoritative.reconciliationRequired ? "Saved. Installed Apple Wallet cards require a separately authorised refresh." : "Saved.");
+    } catch (error) {
+      setState("error"); setMessage(error.message || "Could not update nearby Wallet configuration.");
+    }
+  }
+
+  if (state === "loading") return <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><p className="ps-eyebrow">Nearby Wallet</p><p className="mt-3 text-sm text-slate-500">Loading configuration…</p></section>;
+  if (state === "unavailable") return <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><p className="ps-eyebrow">Nearby Wallet</p><p className="mt-3 text-sm text-slate-500">Location and loyalty programme identifiers are required to manage this feature.</p></section>;
+  if (!draft) return <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200"><p className="ps-eyebrow">Nearby Wallet</p><Alert tone="amber">{message || "Nearby Wallet configuration is not available yet."}</Alert></section>;
+
+  const validation = validateWalletCoordinates(draft);
+  const busy = state === "saving";
+  return (
+    <section className="rounded-2xl bg-white p-5 ring-1 ring-slate-200" aria-labelledby="nearby-wallet-admin-title">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="ps-eyebrow">Nearby Wallet</p><h2 id="nearby-wallet-admin-title" className="mt-2 text-xl font-semibold">Apple location relevance</h2></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${configuration?.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{configuration?.enabled ? "Enabled" : "Disabled"}</span></div>
+      <p className="mt-2 text-sm leading-6 text-slate-500">Apple may surface this business’s loyalty card when a customer is nearby. Apple controls when and how relevance appears.</p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <Field label="Latitude"><TextInput type="number" inputMode="decimal" step="any" min="-90" max="90" value={draft.latitude} onChange={(event) => setDraft({ ...draft, latitude: event.target.value })} /></Field>
+        <Field label="Longitude"><TextInput type="number" inputMode="decimal" step="any" min="-180" max="180" value={draft.longitude} onChange={(event) => setDraft({ ...draft, longitude: event.target.value })} /></Field>
+        <Field label="Verification"><select className="ps-input min-h-[2.9rem]" value={draft.coordinatesSource} onChange={(event) => setDraft({ ...draft, coordinatesSource: event.target.value })}><option value="">Not verified</option>{WALLET_COORDINATE_SOURCES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select></Field>
+        <div className="rounded-xl bg-[#fbfaf7] p-4 ring-1 ring-slate-100"><p className="text-xs font-semibold uppercase text-slate-400">Last verified</p><p className="mt-1 text-sm font-semibold">{draft.coordinatesVerifiedAt ? formatDate(draft.coordinatesVerifiedAt) : "Not verified"}</p><p className="mt-1 text-xs text-slate-500">{walletCoordinateSourceLabel(draft.coordinatesSource)}</p></div>
+      </div>
+      <label className="mt-5 flex items-start gap-3 rounded-xl bg-[#fbfaf7] p-4 ring-1 ring-slate-100"><input type="checkbox" checked={draft.enabled} disabled={(!validation.verified && !draft.enabled) || busy} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} className="mt-1 h-4 w-4" /><span><span className="block font-semibold">Enable nearby Wallet relevance</span><span className="mt-1 block text-sm text-slate-500">Add verified coordinates before enabling nearby Wallet relevance.</span></span></label>
+      {validation.errors.length ? <p role="alert" className="mt-3 text-sm font-semibold text-amber-700">{validation.errors[0]}</p> : null}
+      {message ? <p role={state === "error" ? "alert" : "status"} className={`mt-3 text-sm font-semibold ${state === "error" ? "text-red-700" : "text-emerald-700"}`}>{message}</p> : null}
+      <button type="button" onClick={save} disabled={busy || (validation.errors.length > 0 && !(configuration?.enabled && !draft.enabled))} className="ps-button-primary mt-5 disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Saving…" : "Save nearby Wallet"}</button>
+    </section>
+  );
 }
 
 function Detail({ label, value }) {
@@ -1546,7 +1669,7 @@ function WalletPassLivePreview({
   const threshold = Number(rewardThreshold) || 9;
   const stampCount = Math.min(Math.max(threshold, 1), 12);
   const logoSrc = logoPreview || logoUrl;
-  const displayName = cafeName || "Café name";
+  const displayName = cafeName || "Business name";
   const theme = getWalletPreviewTheme({
     finalBackgroundColor,
     finalForegroundColor,
@@ -1729,13 +1852,19 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
   const warnings = useMemo(() => {
     const items = [];
     if (!ADMIN_API_BASE_URL) items.push("VITE_POCKETSTAMP_BACKEND_URL is missing.");
-    if (!form.cafeName.trim()) items.push("Café name is required.");
+    if (!form.cafeName.trim()) items.push("Business name is required.");
     if (!form.merchantSlug.trim()) items.push("Merchant slug is required.");
     if (!form.locationName.trim()) items.push("Location name is required.");
     if (!form.contactEmail.trim()) items.push("Contact email is required.");
     if (!Number(form.rewardThreshold) || Number(form.rewardThreshold) < 1) {
       items.push("Reward threshold must be at least 1.");
     }
+    items.push(...validateWalletCoordinates({
+      latitude: form.latitude,
+      longitude: form.longitude,
+      coordinatesSource: form.coordinatesSource,
+      enabled: form.walletLocationRelevanceEnabled,
+    }).errors);
     return items;
   }, [form]);
 
@@ -1805,7 +1934,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
     setError("");
 
     if (warnings.length) {
-      setError("Fix the validation warnings before creating this café.");
+      setError("Fix the validation warnings before creating this business.");
       return;
     }
 
@@ -1818,6 +1947,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
         method: "POST",
         body: JSON.stringify({
           ...form,
+          ...buildOnboardingWalletLocationPayload(form),
           ...buildCanonicalPassThemeSubmission(canonicalTheme),
           rewardThreshold: Number(form.rewardThreshold),
         }),
@@ -1836,7 +1966,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
         : "";
       setError(
         [submitError.message, detailText].filter(Boolean).join(" ") ||
-          "Unable to create café merchant.",
+          "Unable to create business merchant.",
       );
     } finally {
       setIsSubmitting(false);
@@ -1879,7 +2009,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
       <AdminShell active="/admin/onboard" adminContext={adminContext} onLogout={onLogout} onNavigate={onNavigate}>
         <section className="ps-flow-card">
           <p className="ps-eyebrow">Success / handoff</p>
-          <h1 className="mt-3 text-3xl font-semibold">Café merchant created</h1>
+          <h1 className="mt-3 text-3xl font-semibold">Business merchant created</h1>
           <p className="mt-2 text-[var(--ps-muted)]">
             Handoff links and starter email are ready for {form.cafeName}.
           </p>
@@ -1955,10 +2085,10 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
               Open join page
             </a>
             <button type="button" onClick={resetWizard} className="ps-button-secondary">
-              Create another café
+              Create another business
             </button>
             <a href="/admin/cafes" className="ps-button-secondary">
-              Go to cafés list
+              Go to businesses list
             </a>
           </div>
         </section>
@@ -1970,7 +2100,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
     <AdminShell active="/admin/onboard" adminContext={adminContext} onLogout={onLogout} onNavigate={onNavigate}>
       <div className="grid gap-6 lg:grid-cols-[0.72fr_0.28fr]">
         <section className="ps-flow-card">
-          <p className="ps-eyebrow">Onboard café</p>
+          <p className="ps-eyebrow">Onboard business</p>
           <h1 className="mt-3 text-3xl font-semibold">{wizardSteps[step]}</h1>
 
           <div className="mt-6 flex flex-wrap gap-2">
@@ -1993,7 +2123,9 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
           <div className="mt-8">
             {step === 0 ? (
               <div className="grid gap-5 md:grid-cols-2">
-                <Field label="Café name">
+                <Field label="Operating country"><select value={form.operatingCountry} onChange={event => { updateField("operatingCountry",event.target.value); updateField("locationTimezone",marketFor(event.target.value).defaultTimezone || ""); }}><option value="GB">United Kingdom</option><option value="US">United States</option></select></Field>
+                <Field label="Business timezone"><select value={form.locationTimezone} onChange={event => updateField("locationTimezone",event.target.value)}><option value="">Choose an IANA timezone</option>{markets[form.operatingCountry]?.timezones.map(zone => <option key={zone} value={zone}>{zone}</option>)}</select></Field>
+                <Field label="Business name">
                   <TextInput value={form.cafeName} onChange={(event) => updateField("cafeName", event.target.value)} />
                 </Field>
                 <Field label="Merchant slug">
@@ -2011,6 +2143,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
                 <Field label="Address">
                   <TextInput value={form.address} onChange={(event) => updateField("address", event.target.value)} />
                 </Field>
+                {form.operatingCountry === "US" && <>{[["addressCity","City"],["addressRegion","State (two-letter code)"],["addressPostalCode","ZIP code"]].map(([field,label]) => <Field key={field} label={label}><TextInput value={form[field]} onChange={event => updateField(field,event.target.value)} /></Field>)}</>}
                 <Field label="Contact name">
                   <TextInput value={form.contactName} onChange={(event) => updateField("contactName", event.target.value)} />
                 </Field>
@@ -2023,6 +2156,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
                 <Field label="Sales notes">
                   <TextInput multiline value={form.salesNotes} onChange={(event) => updateField("salesNotes", event.target.value)} />
                 </Field>
+                <WalletLocationFields form={form} onChange={updateField} />
               </div>
             ) : null}
 
@@ -2189,7 +2323,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
                 )}
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Detail label="Café name" value={form.cafeName} />
+                  <Detail label="Business name" value={form.cafeName} />
                   <Detail label="Slug" value={form.merchantSlug} />
                   <Detail label="Location" value={form.locationName} />
                   <Detail label="Address" value={form.address} />
@@ -2243,7 +2377,7 @@ function OnboardCafePage({ accessToken, adminContext, onLogout, onNavigate }) {
                 onClick={handleSubmit}
                 className="ps-button-primary disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {isSubmitting ? "Creating café..." : "Create Café Merchant"}
+                {isSubmitting ? "Creating business..." : "Create Business Merchant"}
               </button>
             )}
           </div>
@@ -2282,7 +2416,7 @@ export function CafesListPage({ accessToken, adminContext, onLogout }) {
         const payload = await adminFetch("/api/admin/merchants", {}, accessToken);
         if (isMounted) setMerchants(extractMerchants(payload));
       } catch (loadError) {
-        if (isMounted) setError(loadError.message || "Unable to load cafés.");
+        if (isMounted) setError(loadError.message || "Unable to load businesses.");
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -2309,13 +2443,13 @@ export function CafesListPage({ accessToken, adminContext, onLogout }) {
       <section className="ps-flow-card">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="ps-eyebrow">Cafés</p>
+            <p className="ps-eyebrow">Businesses</p>
             <h1 className="mt-3 text-3xl font-semibold">
-              {adminContext?.role === "owner" ? "All cafés" : "Your onboarded cafés"}
+              {adminContext?.role === "owner" ? "All businesses" : "Your onboarded businesses"}
             </h1>
           </div>
           <label className="w-full lg:max-w-sm">
-            <span className="sr-only">Search cafés</span>
+            <span className="sr-only">Search businesses</span>
             <input
               type="search"
               value={search}
@@ -2328,17 +2462,17 @@ export function CafesListPage({ accessToken, adminContext, onLogout }) {
 
         <div className="mt-6 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
           {isLoading ? (
-            <div className="p-5 text-slate-600">Loading cafés...</div>
+            <div className="p-5 text-slate-600">Loading businesses...</div>
           ) : error ? (
             <div className="p-5"><Alert tone="red">{error}</Alert></div>
           ) : !filteredMerchants.length ? (
-            <div className="p-5 text-slate-600">No cafés found.</div>
+            <div className="p-5 text-slate-600">No businesses found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="bg-[#fbfaf7] text-xs font-bold uppercase text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Café name</th>
+                    <th className="px-4 py-3">Business name</th>
                     <th className="px-4 py-3">Slug</th>
                     <th className="px-4 py-3">Contact</th>
                     <th className="px-4 py-3">Status</th>
@@ -2416,7 +2550,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
         setForm(buildMerchantEditForm(mergedMerchant));
         setOwnerSetupEmail(getMerchantOwnerEmail(mergedMerchant) || getContactEmail(mergedMerchant) || "");
       } catch (loadError) {
-        if (isMounted) setError(loadError.message || "Unable to load café.");
+        if (isMounted) setError(loadError.message || "Unable to load business.");
       } finally {
         if (isMounted) { setIsLoading(false); setIsRefreshing(false); }
       }
@@ -2465,7 +2599,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
   if (isLoading) {
     return (
       <AdminShell active="/admin/cafes" adminContext={adminContext} onLogout={onLogout} onNavigate={onNavigate}>
-        <section className="ps-flow-card">Loading café...</section>
+        <section className="ps-flow-card">Loading business...</section>
       </AdminShell>
     );
   }
@@ -2473,7 +2607,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
   if (error || !merchant) {
     return (
       <AdminShell active="/admin/cafes" adminContext={adminContext} onLogout={onLogout} onNavigate={onNavigate}>
-        <section className="ps-flow-card"><Alert tone="red">{error || "Café not found."}</Alert></section>
+        <section className="ps-flow-card"><Alert tone="red">{error || "Business not found."}</Alert></section>
       </AdminShell>
     );
   }
@@ -2515,7 +2649,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
       ? "Unable to verify final Wallet colours"
       : "";
   const editableFields = [
-    ["cafeName", "Café/display name", "text"],
+    ["cafeName", "Business/display name", "text"],
     ["contactName", "Contact name", "text"],
     ["contactEmail", "Contact email", "email"],
     ["contactPhone", "Contact phone", "text"],
@@ -2542,6 +2676,17 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
     ["email", "Welcome Email"],
     ["settings", "Settings"],
   ];
+  const walletLocationScope = mergeMerchantDetailPayload(detailPayload || {}, merchant);
+  const walletLocationId = pickFirst(
+    walletLocationScope.locationId,
+    walletLocationScope.location?.id,
+    walletLocationScope.location?.locationId,
+  );
+  const walletLoyaltyProgramId = pickFirst(
+    walletLocationScope.loyaltyProgramId,
+    walletLocationScope.loyalty?.id,
+    walletLocationScope.loyalty?.loyaltyProgramId,
+  );
 
   function updateForm(name, value) {
     if (isPassThemeResolverField(name)) {
@@ -2638,7 +2783,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
       setIsEditing(false);
       setSaveMessage("Saved.");
     } catch (saveError) {
-      setError(saveError.message || "Unable to save café.");
+      setError(saveError.message || "Unable to save business.");
     } finally {
       setIsSaving(false);
     }
@@ -2648,7 +2793,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
     const trimmedOwnerEmail = ownerSetupEmail.trim();
 
     if (needsOwnerEmailForSetupLink && !trimmedOwnerEmail) {
-      setError("Enter the café owner's email before creating a setup link.");
+      setError("Enter the business owner's email before creating a setup link.");
       setSaveMessage("");
       return;
     }
@@ -2770,10 +2915,10 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
   return (
     <AdminShell active="/admin/cafes" adminContext={adminContext} onLogout={onLogout} onNavigate={onNavigate}>
       <section className="ps-flow-card">
-        {isRefreshing ? <p className="mb-3 text-sm text-slate-500" role="status">Refreshing café configuration…</p> : null}
+        {isRefreshing ? <p className="mb-3 text-sm text-slate-500" role="status">Refreshing business configuration…</p> : null}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="ps-eyebrow">Café detail</p>
+            <p className="ps-eyebrow">Business detail</p>
             <h1 className="mt-3 text-3xl font-semibold">{getMerchantName(merchant)}</h1>
             <p className="mt-2 text-[var(--ps-muted)]">Slug and merchant ID are read-only in Stage 1.</p>
           </div>
@@ -2782,7 +2927,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
             onClick={toggleDetailEditing}
             className="ps-button-secondary"
           >
-            {isEditing ? "Cancel edit" : "Edit café"}
+            {isEditing ? "Cancel edit" : "Edit business"}
           </button>
         </div>
 
@@ -2873,6 +3018,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
 
           {activeDetailTab === "wallet" ? (
             <div className="space-y-6">
+              <NearbyWalletAdminCard merchantId={merchantId} locationId={walletLocationId} loyaltyProgramId={walletLoyaltyProgramId} accessToken={accessToken} />
               <div className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
                   <div>
@@ -3038,7 +3184,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
 
               <div className="mt-4">
                 <Alert>
-                  Scanner setup links are separate and should only be used on the café tablet.
+                  Scanner setup links are separate and should only be used on the business tablet.
                 </Alert>
               </div>
 
@@ -3116,7 +3262,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
                   <div>
                     <h3 className="text-lg font-semibold text-[var(--ps-espresso)]">Merchant Login / Owner Access</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                      Send this link to the café owner so they can set their password and access the merchant dashboard.
+                      Send this link to the business owner so they can set their password and access the merchant dashboard.
                     </p>
                   </div>
                   <button
@@ -3151,7 +3297,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
                       />
                     </Field>
                     <p className="mt-2 text-sm font-semibold text-slate-500">
-                      Required for older cafés that do not have an owner account yet.
+                      Required for older businesses that do not have an owner account yet.
                     </p>
                   </div>
                 ) : null}
@@ -3176,7 +3322,7 @@ function MerchantDetailPage({ merchantId, accessToken, adminContext, onLogout, o
                 ) : null}
 
                 <p className="mt-4 text-sm leading-6 text-slate-500">
-                  This is for café owner dashboard access only. It is separate from customer join QR links and scanner device tokens. {SUPPORT_LINE}
+                  This is for business owner dashboard access only. It is separate from customer join QR links and scanner device tokens. {SUPPORT_LINE}
                 </p>
               </div>
 
@@ -3463,7 +3609,7 @@ function ScannerDevicesCard({ merchantId, accessToken }) {
         <div>
           <h2 className="text-xl font-semibold">Scanner devices</h2>
           <p className="mt-2 text-sm leading-6 text-slate-500">
-            Scanner URLs are secret kiosk credentials. Only open them on the café tablet connected to the counter scanner.
+            Scanner URLs are secret kiosk credentials. Only open them on the business tablet connected to the counter scanner.
           </p>
         </div>
         <button type="button" onClick={loadDevices} className="ps-button-secondary">
@@ -3479,7 +3625,7 @@ function ScannerDevicesCard({ merchantId, accessToken }) {
           <p className="text-sm font-bold text-amber-900">One-time scanner setup URL</p>
           <p className="mt-2 break-all text-sm font-semibold text-amber-900">{setupUrl}</p>
           <p className="mt-2 text-sm leading-6 text-amber-900">
-            Raw token URLs are only shown after create or regenerate. Copy this into the café tablet and keep it private.
+            Raw token URLs are only shown after create or regenerate. Copy this into the business tablet and keep it private.
           </p>
           <button type="button" onClick={copySetupUrl} className="ps-button-secondary mt-3 bg-white">
             Copy scanner URL
@@ -3627,8 +3773,8 @@ function AdminLoginPage({ onLogin }) {
   }
 
   return (
-    <main className="ps-dashboard min-h-screen px-5 py-10 text-[var(--ps-espresso)]">
-      <section className="ps-flow-card mx-auto max-w-xl">
+    <AuthShell width="max-w-lg">
+      <div className="ps-admin-entry"><Brand />
         <p className="ps-eyebrow">PocketStamp Admin</p>
         <h1 className="mt-3 text-3xl font-semibold">Sign in</h1>
         <p className="mt-3 leading-7 text-[var(--ps-muted)]">
@@ -3660,8 +3806,8 @@ function AdminLoginPage({ onLogin }) {
             {isSubmitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
-      </section>
-    </main>
+      </div>
+    </AuthShell>
   );
 }
 
@@ -3698,7 +3844,7 @@ export function AdminSetPasswordPage({ onNavigate }) {
     }
   }
 
-  return <main className="ps-dashboard min-h-screen px-5 py-10 text-[var(--ps-espresso)]"><section className="ps-flow-card mx-auto max-w-xl">
+  return <AuthShell width="max-w-lg"><div className="ps-admin-entry"><Brand />
     <p className="ps-eyebrow">PocketStamp Admin</p>
     <h1 className="mt-3 text-3xl font-semibold">Set your password</h1>
     {state === "validating" ? <p className="mt-5 text-[var(--ps-muted)]">Validating your secure invitation…</p> : null}
@@ -3710,7 +3856,7 @@ export function AdminSetPasswordPage({ onNavigate }) {
     </form> : null}
     {state === "done" ? <div className="mt-6"><p className="font-semibold">Your Admin password is set.</p><button type="button" className="ps-button-primary mt-5" onClick={() => onNavigate("/admin/login", { replace: true })}>Continue to sign in</button></div> : null}
     {state === "error" ? <a className="mt-6 inline-block font-semibold text-[var(--ps-blue)]" href="/admin/login">Back to Admin sign in</a> : null}
-  </section></main>;
+  </div></AuthShell>;
 }
 
 function AccountPage({ adminContext, onLogout, onNavigate }) {
@@ -3723,7 +3869,7 @@ function AccountPage({ adminContext, onLogout, onNavigate }) {
           <Detail label="Email" value={adminContext.email} />
           <Detail label="Role" value={adminContext.role} />
           <Detail label="Status" value={adminContext.status} />
-          <Detail label="Cafés visible" value={String(adminContext.cafesOnboarded ?? 0)} />
+          <Detail label="Businesses visible" value={String(adminContext.cafesOnboarded ?? 0)} />
           <Detail label="Admin ID" value={adminContext.id || "Secret fallback"} />
           <Detail label="Created" value={formatDate(adminContext.createdAt)} />
         </div>
@@ -3822,9 +3968,7 @@ export default function AdminPortal({ path, onNavigate }) {
 
   if (isBootstrapping) {
     return (
-      <main className="ps-dashboard min-h-screen px-5 py-10 text-[var(--ps-espresso)]">
-        <section className="ps-flow-card mx-auto max-w-xl">Loading admin...</section>
-      </main>
+      <BrandedState title="Loading admin..." />
     );
   }
 
@@ -3832,7 +3976,7 @@ export default function AdminPortal({ path, onNavigate }) {
     return (
       <>
         {authError ? (
-          <div className="ps-dashboard px-5 pt-5">
+          <div className="ps-brand-surface ps-dashboard px-5 pt-5">
             <div className="mx-auto max-w-xl"><Alert tone="red">{authError}</Alert></div>
           </div>
         ) : null}
@@ -3858,6 +4002,7 @@ export default function AdminPortal({ path, onNavigate }) {
     return <OnboardCafePage {...pageProps} />;
   }
 
+  if (path === "/admin/assisted") return <AssistedAdmin {...pageProps} Shell={AdminShell} />;
   if (path === "/admin/onboard") return <OnboardCafePage {...pageProps} />;
   if (path === "/admin/cafes") return <CrmCafesPage {...pageProps} Shell={AdminShell} />;
   if (path === "/admin/pos-compatibility") return (

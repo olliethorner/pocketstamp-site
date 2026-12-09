@@ -1,0 +1,41 @@
+.mk-location { overflow: hidden; background: var(--mk-tint); }
+.mk-location-grid { gap: 64px; }
+.mk-location-platforms { display: grid; gap: 24px; margin-top: 32px; }
+.mk-location-platforms > div { display: flex; align-items: flex-start; gap: 16px; }
+.mk-location-platform-icon { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 13px; background: var(--mk-blue-light); color: var(--mk-blue-hover); }
+.mk-location-platforms h3 { font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+.mk-location-platforms p { margin-top: 5px; max-width: 360px; font-size: 14px; line-height: 1.7; color: var(--mk-muted); }
+.mk-location-figure { min-width: 0; }
+.mk-location-scene { position: relative; border: 1px solid var(--mk-line); border-radius: var(--mk-radius); background: linear-gradient(140deg, #fbfcff, #f4f3fc); overflow: hidden; box-shadow: var(--mk-shadow); }
+.mk-location-art { position: relative; aspect-ratio: 560 / 460; }
+.mk-location-map { display: block; width: 100%; height: 100%; }
+.mk-location-blocks { fill: #edf1f8; stroke: #e3e9f3; stroke-width: 1; }
+.mk-location-blocks rect:nth-child(3n) { fill: #eeebf8; stroke: #e5e0f2; }
+.mk-location-blocks rect:nth-child(4n) { fill: #f5f7fc; }
+.mk-location-radius { fill: #7487f4; fill-opacity: .09; stroke: #8298ee; stroke-opacity: .55; stroke-width: 1.5; stroke-dasharray: 3 7; }
+.mk-location-pulse { fill: none; stroke: #718aee; stroke-width: 2; transform-origin: 348px 196px; animation: mk-nearby-pulse 22s ease-out infinite; }
+.mk-location-route { fill: none; stroke: var(--mk-blue); stroke-width: 2; stroke-dasharray: 3 7; stroke-linecap: round; opacity: .65; }
+.mk-location-customer { animation: mk-nearby-approach 22s linear infinite; }
+.mk-location-customer circle { fill: var(--mk-blue); stroke: white; stroke-width: 4; }
+.mk-location-customer rect, .mk-location-customer path { fill: none; stroke: white; stroke-width: 1.4; }
+.mk-location-cafe { position: absolute; top: 34%; left: 62.15%; transform: translateX(-50%); display: grid; justify-items: center; gap: 10px; white-space: nowrap; }
+.mk-location-cafe > span { display: grid; place-items: center; width: 54px; height: 54px; color: var(--mk-blue); background: white; border: 1px solid #dce5fa; border-radius: 17px; box-shadow: 0 8px 24px #506fb421; }
+.mk-location-cafe strong { font-size: 12px; line-height: 1.4; font-weight: 650; padding: 5px 11px; border-radius: 20px; background: #ffffffed; color: var(--mk-ink); }
+.mk-location-notification { position: absolute; left: 28%; right: 7%; bottom: 8%; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 18px; border: 1px solid #e0e7f4; background: #fffffff5; box-shadow: 0 12px 32px #263f7421; animation: mk-nearby-notification 22s ease infinite; }
+.mk-location-notification .mk-brand-mark { flex: 0 0 34px; width: 34px; height: 34px; font-size: 23px; }
+.mk-location-notification > div { display: grid; gap: 2px; }
+.mk-location-notification strong { font-size: 13px; line-height: 1.4; font-weight: 650; }
+.mk-location-notification > div > span { font-size: 12px; color: var(--mk-muted); }
+.mk-location-notification-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mk-blue); margin-left: auto; }
+.mk-location-scene-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 55px; padding: 10px 22px; background: #ffffffa8; border-top: 1px solid #e3e8f3; color: var(--mk-muted); font-size: 12px; }
+.mk-location-motion { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--mk-line); border-radius: 50%; color: var(--mk-ink); background: white; cursor: pointer; }
+.mk-location-motion:hover { background: var(--mk-blue-light); }
+.mk-location-motion:focus-visible { outline: 2px solid var(--mk-blue); outline-offset: 3px; }
+.mk-location-figure figcaption { margin-top: 20px; padding-inline: 4px; font-size: 12px; line-height: 1.7; color: var(--mk-muted); }
+.mk-location-scene.is-paused .mk-location-customer, .mk-location-scene.is-paused .mk-location-pulse, .mk-location-scene.is-paused .mk-location-notification { animation-play-state: paused; }
+@keyframes mk-nearby-approach { 0%, 8% { opacity: 0; } 13% { opacity: 1; } 48%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes mk-nearby-pulse { 0%, 46% { opacity: 0; transform: scale(.94); } 50% { opacity: .5; } 64%, 100% { opacity: 0; transform: scale(1.13); } }
+@keyframes mk-nearby-notification { 0%, 52% { opacity: 0; transform: translateY(8px); } 60%, 88% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; transform: translateY(0); } }
+@media (max-width: 959px) { .mk-location-grid { gap: 32px; } .mk-location-notification { left: 14%; padding: 13px; } }
+@media (max-width: 699px) { .mk-location-grid { gap: 36px; } .mk-location-figure { width: 100%; max-width: 520px; margin-inline: auto; } .mk-location-notification { left: 25%; } .mk-location-cafe > span { width: 44px; height: 44px; border-radius: 14px; } }
+@media (prefers-reduced-motion: reduce) { .mk-location-customer, .mk-location-pulse, .mk-location-notification { animation: none; } .mk-location-customer { opacity: 1; } .mk-location-pulse { opacity: 0; } .mk-location-notification { opacity: 1; transform: none; } .mk-location-motion { display: none; } }

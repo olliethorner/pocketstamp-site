@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Check, ArrowUpRight, Wallet, Plus } from "lucide-react";
+import { ArrowUpRight, Wallet, Plus } from "lucide-react";
 import {
   Navigation,
   Footer,
@@ -9,24 +9,23 @@ import {
 } from "./MarketingLayout.jsx";
 import {
   HeroWalletVisual,
-  WalletDetail,
-  Journey,
-  RemindersVisual,
 } from "./WalletVisuals.jsx";
 import {
-  CampaignVisual,
-  CounterVisual,
   DashboardVisual,
 } from "./MerchantVisuals.jsx";
-import { demoHref, demoJoinUrl, setupSteps, faqs } from "./marketingContent.js";
+import { signupCta, salesHref, faqs } from "./marketingContent.js";
 import { pricing, pounds, vatQualifier } from "./pricingContent.js";
+import BrandShowcase from "./BrandShowcase.jsx";
+import RemindersStory from "./RemindersStory.jsx";
+import CampaignVisual from "./CampaignVisual.jsx";
+import LocationAwareWalletStory from "./LocationAwareWalletStory.jsx";
 import "./marketing.css";
 
 export default function MarketingHomepage() {
   useEffect(() => {
     const title = "PocketStamp – Wallet Loyalty That Works Alongside Your POS";
     const description =
-      "Digital café loyalty in Apple Wallet and Google Wallet, designed to work alongside compatible Android POS tablets — no customer app required.";
+      "Loyalty in Apple Wallet and Google Wallet for cafés, juice bars, dessert shops and takeaways. Software Scanner included: use your phone, tablet or computer. No customer app required.";
     const canonicalUrl = "https://www.getpocketstamp.com/";
     document
       .querySelector('link[rel="canonical"]')
@@ -45,7 +44,7 @@ export default function MarketingHomepage() {
       .querySelector('meta[name="description"]')
       ?.setAttribute(
         "content",
-        "Digital café loyalty in Apple Wallet and Google Wallet, designed to work alongside compatible Android POS tablets — no customer app required.",
+        "Loyalty in Apple Wallet and Google Wallet for cafés, juice bars, dessert shops and takeaways. Software Scanner included: use your phone, tablet or computer. No customer app required.",
       );
   }, []);
 
@@ -57,37 +56,21 @@ export default function MarketingHomepage() {
           <div className="mk-container">
             <div className="mk-hero-copy">
               <p className="mk-eyebrow mk-eyebrow-pill">
-                <span /> Wallet loyalty for independent cafés
+                <span /> Wallet loyalty for repeat-visit independents
               </p>
               <h1>
-                Digital loyalty for cafés.
+                Digital loyalty,
                 <br />
-                <span>Right in their Wallet.</span>
+                <span>made simple.</span>
               </h1>
               <p className="mk-hero-intro">
                 Give customers a branded loyalty card in Apple Wallet or Google
-                Wallet. Stamps, rewards and timely reminders give them reasons
-                to return.
+                Wallet.
               </p>
               <div className="mk-actions">
-                <Button href={demoHref} arrow>
-                  Book a demo
+                <Button href={signupCta.href} arrow>
+                  {signupCta.label}
                 </Button>
-                <Button href={demoJoinUrl} secondary>
-                  Try a demo card
-                </Button>
-              </div>
-              <div className="mk-hero-benefits">
-                {[
-                  "No customer app",
-                  "No paper stamp cards",
-                  "Your café’s own branding",
-                ].map((text) => (
-                  <span key={text}>
-                    <Check size={14} aria-hidden="true" />
-                    {text}
-                  </span>
-                ))}
               </div>
             </div>
             <HeroWalletVisual />
@@ -109,88 +92,45 @@ export default function MarketingHomepage() {
         </div>
 
         <section id="system" className="mk-section">
-          <div className="mk-container mk-split">
-            <div>
-              <SectionHeading
-                eyebrow="Their phone. Your café."
-                title={
-                  <>
-                    No app. No paper.
-                    <br />
-                    No forgotten stamp cards.
-                  </>
-                }
-              >
-                <p>
-                  A loyalty experience that stays with your customer, not in a
-                  drawer. Just a branded card for Apple Wallet or Google Wallet
-                  that customers scan at the till and keep on their phone.
-                </p>
-              </SectionHeading>
-              <CheckList
-                items={[
-                  "Branded with your logo and colours",
-                  "Updates as stamps are collected",
-                  "Replaces the paper stamp card",
-                ]}
-              />
-              <a href={demoJoinUrl} className="mk-text-link">
-                Try the PocketStamp demo card <ArrowUpRight size={16} />
-              </a>
-            </div>
-            <WalletDetail />
-          </div>
-        </section>
-
-        <section id="how-it-works" className="mk-section mk-tint">
           <div className="mk-container">
-            <SectionHeading
-              eyebrow="How it works"
-              title="From a quick scan to a customer who comes back."
-              centered
-            >
-              <p>
-                A simple QR starts the flow. The card lives in Wallet, the
-                dashboard tracks activity, and timely reminders give customers a
-                reason to return.
-              </p>
-            </SectionHeading>
-            <Journey />
-            <p className="mk-section-note">
-              The QR opens our Apple Wallet demo. Your café gets its own branded
-              join page.
-            </p>
+            <div className="mk-brand-heading">
+              <SectionHeading eyebrow="Your business. Your loyalty card." title="Build it your way." />
+              <div>
+                <p className="mk-lede">Upload your logo, choose your colours and reward, and watch your PocketStamp come together.</p>
+                <div className="mk-build-cta"><Button href={signupCta.href} arrow>Build your PocketStamp</Button><small>Preview it before creating an account.</small></div>
+              </div>
+            </div>
+            <BrandShowcase />
           </div>
         </section>
 
-        <section id="retention" className="mk-section">
+        <section id="retention" className="mk-section mk-tint">
           <div className="mk-container">
             <SectionHeading
               eyebrow="Automatic Wallet reminders"
-              title="Your loyalty card keeps the conversation going."
+              title="The right reminder. Automatically."
               centered
             >
               <p>
-                PocketStamp responds to customer activity with reminders about
-                progress, ready rewards, birthdays and reasons to return after
-                time away.
+                Helpful reminders, triggered by customer progress and activity.
+                PocketStamp handles the timing.
               </p>
             </SectionHeading>
-            <RemindersVisual />
+            <RemindersStory />
           </div>
         </section>
-        <section id="campaigns" className="mk-section mk-tint">
+        <section id="campaigns" className="mk-section">
           <div className="mk-container mk-split">
             <CampaignVisual />
             <div>
               <SectionHeading
-                eyebrow="Scheduled by your café"
-                title="Send the right update at the right time."
+                eyebrow="Campaigns"
+                title="Reach your regulars whenever it matters."
               >
                 <p>
-                  Write a short message and choose when it should go out. Share
-                  offers, events, new products, launches or timely announcements
-                  with loyal customers through their Wallet card.
+                  For your own news, you’re in control. Write a message, choose
+                  when it goes out and share offers, events or new arrivals
+                  with your regulars through their Wallet card.
                 </p>
               </SectionHeading>
               <CheckList
@@ -208,46 +148,7 @@ export default function MarketingHomepage() {
           </div>
         </section>
 
-        <section id="existing-pos" className="mk-section">
-          <div className="mk-container">
-            <SectionHeading
-              eyebrow="Built for the counter"
-              title="Your till stays your till."
-              centered
-            >
-              <p>
-                Digital loyalty, without changing how you run your café. On
-                compatible Android POS tablets, PocketStamp Scanner runs quietly
-                in the background. Staff stay in their normal till software
-                while PocketStamp handles loyalty.
-              </p>
-            </SectionHeading>
-            <CounterVisual />
-            <div className="mk-counter-benefits">
-              <div>
-                <h3>Customers scan. Staff keep serving.</h3>
-                <p>
-                  A quick notification confirms the result over the POS screen.
-                  When a reward is ready, staff can Redeem or Skip.
-                </p>
-              </div>
-              <div>
-                <h3>Flexible when you need it.</h3>
-                <p>
-                  Adjust multi-coffee orders from the notification shade, with
-                  manual corrections available when needed.
-                </p>
-              </div>
-              <div>
-                <h3>Less hardware. Less counter clutter.</h3>
-                <p>
-                  We’ll confirm Android POS compatibility as part of setup. A
-                  dedicated scanner setup is available as a fallback.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <LocationAwareWalletStory />
 
         <section id="dashboard" className="mk-section mk-blue-tint">
           <div className="mk-container">
@@ -264,44 +165,24 @@ export default function MarketingHomepage() {
             </SectionHeading>
             <DashboardVisual />
             <div className="mk-dashboard-link">
-              <a href="/dashboard-demo" className="mk-text-link">
-                Explore the dashboard demo <ArrowUpRight size={16} />
+              <a href={signupCta.href} className="mk-text-link">
+                Create your PocketStamp <ArrowUpRight size={16} />
               </a>
             </div>
           </div>
         </section>
-        <section id="pilot" className="mk-section">
+        <section id="pilot" className="mk-section" aria-labelledby="homepage-pricing-title">
           <div className="mk-container">
-            <SectionHeading
-              eyebrow="Simple café setup"
-              title="Your café. One connected system."
-              centered
-            >
-              <p>
-                We’ll configure PocketStamp with your café, install the scanner,
-                and get your team ready to use it — from the Wallet card and
-                Join QR to your dashboard and counter workflow.
-              </p>
-            </SectionHeading>
-            <div className="mk-setup-steps">
-              {setupSteps.map(([title, body], index) => (
-                <div key={title}>
-                  <span>0{index + 1}</span>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
-                </div>
-              ))}
-            </div>
             <div className="mk-offer">
               <div className="mk-offer-copy">
-                <p className="mk-eyebrow">Simple café pricing</p>
-                <h3>
+                <p className="mk-eyebrow">Simple business pricing</p>
+                <h2 id="homepage-pricing-title">
                   Simple setup,
                   <br />
-                  shaped around your café.
-                </h3>
+                  shaped around your business.
+                </h2>
                 <p>
-                  Built for cafés that want to replace paper stamp cards without
+                  Built for businesses that want to replace paper stamp cards without
                   asking customers to download another app.
                 </p>
                 <span className="mk-offer-platforms">
@@ -311,13 +192,13 @@ export default function MarketingHomepage() {
               <div className="mk-offer-package">
                 <p className="mk-eyebrow">All software features included</p>
                 <h3>
-                  From {pounds(pricing.monthly)}
+                  {pounds(pricing.monthly)}
                   <br />
-                  <span>/month per café</span>
+                  <span>/month per location</span>
                 </h3>
                 <p>
-                  Every software feature included. Explore annual and hardware
-                  options.
+                  Or {pounds(pricing.annual)}/year — one month free.
+                  Every software feature included.
                 </p>
                 {vatQualifier && <p>{vatQualifier}</p>}
                 <CheckList
@@ -349,7 +230,7 @@ export default function MarketingHomepage() {
               }
             >
               <p>From the first scan to the daily counter routine.</p>
-              <a className="mk-text-link" href={demoHref}>
+              <a className="mk-text-link" href={salesHref}>
                 Talk it through with us <ArrowUpRight size={16} />
               </a>
             </SectionHeading>
@@ -379,8 +260,8 @@ export default function MarketingHomepage() {
               Customers use Wallet. Staff keep using their till. PocketStamp
               handles loyalty — and gives customers timely reasons to return.
             </p>
-            <Button href={demoHref} arrow>
-              Book a demo
+            <Button href={signupCta.href} arrow>
+              {signupCta.label}
             </Button>
           </div>
         </section>

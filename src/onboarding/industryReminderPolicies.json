@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "industries": {
+    "cafe": { "label": "Cafés & Bakeries", "expectedReturnDays": 3, "progressDays": 1, "winBackDays": 30, "promotionalTime": "07:30", "rewardTime": "07:30", "configurable": false, "recurrence": "legacy" },
+    "beauty": { "label": "Beauty", "expectedReturnDays": 30, "progressDays": 21, "winBackDays": 60, "promotionalTime": "12:00", "rewardTime": "09:00", "configurable": true, "recurrence": "activity" },
+    "food": { "label": "Food & Takeaway", "expectedReturnDays": 7, "progressDays": 6, "winBackDays": 30, "promotionalTime": "16:30", "rewardTime": "09:00", "configurable": false, "recurrence": "activity" },
+    "pets": { "label": "Pet Services", "expectedReturnDays": 30, "progressDays": 21, "winBackDays": 60, "promotionalTime": "10:00", "rewardTime": "09:00", "configurable": true, "recurrence": "activity" }
+  },
+  "intervals": [
+    { "label": "Once a week", "days": 7, "progressDays": 5, "winBackDays": 30 },
+    { "label": "Every two weeks", "days": 14, "progressDays": 7, "winBackDays": 30 },
+    { "label": "Every three weeks", "days": 21, "progressDays": 14, "winBackDays": 42 },
+    { "label": "Once a month", "days": 30, "progressDays": 21, "winBackDays": 60 },
+    { "label": "Every six weeks", "days": 42, "progressDays": 28, "winBackDays": 84 },
+    { "label": "Every two months", "days": 60, "progressDays": 42, "winBackDays": 120 },
+    { "label": "Every twelve weeks", "days": 84, "progressDays": 56, "winBackDays": 168 }
+  ]
+}

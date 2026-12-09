@@ -1,0 +1,13 @@
+# Local reviews and validation inputs are not deployment inputs.
+docs/
+tests/
+test-results/
+playwright-report/
+playwright*.config.js
+src/**/*.test.js
+scripts/
+.env*
+*.log
+dist/
+dist-ssr/
+release-results/

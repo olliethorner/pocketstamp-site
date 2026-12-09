@@ -34,9 +34,10 @@ export function getOrCreateActionRequest(current, namespace, actionKey, cryptoOb
   return { actionKey, requestId: createRequestId(namespace, cryptoObject) };
 }
 
-// A response status means the server definitively answered, even when it rejected the request.
+// A timeout or server/gateway failure may follow a committed transaction.
+// Keep its idempotency key until a definite outcome is received.
 export function isAmbiguousMutationFailure(error) {
-  return !Number.isInteger(error?.status);
+  return !Number.isInteger(error?.status) || error.status === 408 || error.status >= 500;
 }
 
 export function createScannerMutationActionController({ namespace, createId } = {}) {
@@ -51,7 +52,7 @@ export function createScannerMutationActionController({ namespace, createId } = 
 
       try {
         if (action?.unresolved && action.actionKey !== actionKey) {
-          throw new Error("A previous scanner request is still unresolved. Clear it before starting another action.");
+          throw new Error("A previous scanner request is still unresolved. Retry that action before starting another.");
         }
         action = action?.unresolved
           ? action
@@ -71,7 +72,7 @@ export function createScannerMutationActionController({ namespace, createId } = 
       }
     },
     clear() {
-      if (!pending) action = null;
+      if (!pending && !action?.unresolved) action = null;
     },
     state() {
       return Object.freeze({ pending, unresolved: action?.unresolved === true });

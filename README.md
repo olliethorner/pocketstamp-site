@@ -1,3 +1,7 @@
+# PocketStamp Public Launch
+
+Frontend builds and publication checks follow [the release contract](release/README.txt).
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

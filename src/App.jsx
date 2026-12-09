@@ -1,13 +1,21 @@
+import launchPrivacy from "./legal/launchPrivacy.json";
+import { Brand, Navigation, Footer } from "./marketing/MarketingLayout.jsx";
+import BrandedState from "./BrandedState.jsx";
 import PricingPage from "./marketing/PricingPage.jsx";
-import { Component, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import MarketingHomepage from "./marketing/MarketingHomepage.jsx";
-import AdminPortal, { AdminSetPasswordPage } from "./AdminPortal.jsx";
+import { lazy, Suspense, Component, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import AsyncContent from "./AsyncContent.jsx";
+const MarketingHomepage = lazy(() => import("./marketing/MarketingHomepage.jsx"));
+const AssistedOwner = lazy(() => import("./assisted/AssistedOwner.jsx"));
+const AdminPortal = lazy(() => import("./AdminPortal.jsx"));
+const AdminSetPasswordPage = lazy(() => import("./AdminPortal.jsx").then(module => ({ default: module.AdminSetPasswordPage })));
 import MerchantPortalShell from "./merchant/MerchantPortal.jsx";
 import MerchantSetup from "./merchant/MerchantSetup.jsx";
+import { createCounterPairingEntry, counterSetupMessage, installCounterHandoffListener, verifyCounterCookie, counterSetupCompletion, dismissCounterSetupCompletion } from "./merchant/counterPairingBrowser.js";
+const ScannerReopenHelp = lazy(() => import("./merchant/ScannerReopenHelp.jsx"));
 import MerchantForgotPassword from "./merchant/MerchantForgotPassword.jsx";
 import MerchantResetPassword from "./merchant/MerchantResetPassword.jsx";
-import MerchantDashboard from "./merchant/MerchantDashboard.jsx";
-import MerchantDashboardDemo from "./merchant/MerchantDashboardDemo.jsx";
+const MerchantDashboard = lazy(() => import("./merchant/MerchantDashboard.jsx"));
+const MerchantDashboardDemo = lazy(() => import("./merchant/MerchantDashboardDemo.jsx"));
 import {
   isMerchantScannerPath,
   isMerchantSetupPath,
@@ -15,13 +23,16 @@ import {
   isMerchantResetPasswordPath,
   resolveMerchantManagementPage,
 } from "./merchant/merchantRoutes.js";
-import { SALES_EMAIL, SUPPORT_EMAIL } from "./contactEmails.js";
+import { SUPPORT_EMAIL } from "./contactEmails.js";
 import "./App.css";
+import "./brand-surfaces.css";
+import "./merchant/scannerWorkspace.css";
+import ScannerHelpDialog from "./merchant/ScannerHelpDialog.jsx";
+import ScannerDialog from "./merchant/ScannerDialog.jsx";
+import { getScannerTimeContext, formatScannerTimestamp } from "./scannerPresentation.js";
 import {
   createOptimisticScannerActivity,
-  formatScannerActivityTime,
   getQuickExtraStampTarget,
-  getScannerActivityFirstName,
   getScannerActivitySummary,
   normalizeScannerActivities,
   prependScannerActivity,
@@ -44,6 +55,8 @@ import {
   sanitizeScannerMessage,
 } from "./merchant/scannerManualEntry.js";
 
+const OnboardingApp = lazy(() => import("./onboarding/OnboardingApp.jsx"));
+
 const TOKEN_STORAGE_KEY = "pocketstampMerchantAccessToken";
 const MERCHANT_DATA_CHANGED_EVENT = "pocketstamp:merchant-data-changed";
 const MERCHANT_DATA_CHANGED_STORAGE_KEY = "pocketstampMerchantDataChangedAt";
@@ -57,12 +70,12 @@ const loyaltyTermsUrl = "/legal/terms";
 const demoPassStorageKey = "pocketstampDemoPassUrl";
 const demoMerchantName = "PocketStamp Demo";
 const consentVersions = {
-  privacyNoticeVersion: "privacy_notice_v1_2026_07",
+  privacyNoticeVersion: launchPrivacy.version,
   loyaltyTermsVersion: "loyalty_terms_v1_2026_07",
   marketingConsentTextVersion: "marketing_consent_v1_2026_07",
 };
 
-function getLoyaltyTermsSections(cafeName = "this café") {
+function getLoyaltyTermsSections(cafeName = "this business") {
   return [
     {
       body: `These Loyalty Terms apply when you create and use a digital loyalty card for ${cafeName} through PocketStamp.`,
@@ -81,7 +94,7 @@ function getLoyaltyTermsSections(cafeName = "this café") {
     },
     {
       title: "4. Changes to the programme",
-      body: `${cafeName} may change, pause, or end its loyalty programme, reward offer, or eligibility rules at any time. Where reasonable, existing customers will be given notice through the café, email, Apple Wallet updates, or other available channels.`,
+      body: `${cafeName} may change, pause, or end its loyalty programme, reward offer, or eligibility rules at any time. Where reasonable, existing customers will be given notice through the business, email, Apple Wallet updates, or other available channels.`,
     },
     {
       title: "5. Your Wallet card",
@@ -94,60 +107,8 @@ function getLoyaltyTermsSections(cafeName = "this café") {
   ];
 }
 
-function getPrivacyNoticeSections(cafeName = "this café") {
-  return [
-    {
-      body: `This Privacy Notice explains how your information is used when you create and use a digital loyalty card for ${cafeName} through PocketStamp.`,
-    },
-    {
-      title: "1. Who is responsible for your data",
-      body: `${cafeName} is responsible for how your loyalty customer information is used for its café loyalty programme. PocketStamp provides the technology used to create and manage the Apple Wallet loyalty card.`,
-    },
-    {
-      title: "2. Information we collect",
-      body: "When you create or use a loyalty card, the following information may be collected:",
-      items: [
-        "your name;",
-        "your email address;",
-        "your optional birthday month and day;",
-        "your Wallet loyalty card identifier;",
-        "stamp, reward, redemption, and activity history;",
-        "consent records, such as when you accepted these terms or opted into marketing.",
-      ],
-    },
-    {
-      title: "3. How your information is used",
-      body: "Your information is used to:",
-      items: [
-        "create and manage your Apple Wallet loyalty card;",
-        "add stamps and redeem rewards;",
-        "provide birthday rewards if you choose to add your birthday;",
-        "prevent misuse or fraud;",
-        "send service messages about your loyalty card;",
-        "send offers, rewards, and updates only where you have opted in or where otherwise permitted by law.",
-      ],
-    },
-    {
-      title: "4. Marketing consent",
-      body: `Marketing is optional. You can create a loyalty card without agreeing to receive marketing. If you opt in, ${cafeName} may send you offers, rewards, and updates by email and Apple Wallet notifications. You can unsubscribe or withdraw consent at any time.`,
-    },
-    {
-      title: "5. Sharing your information",
-      body: "Your information may be processed by PocketStamp and trusted service providers that help operate the loyalty card, database, hosting, email, and Wallet pass services. Your information is not sold.",
-    },
-    {
-      title: "6. How long information is kept",
-      body: "Your information is kept for as long as needed to operate the loyalty programme, meet legal obligations, resolve disputes, prevent misuse, and keep accurate consent records. If you ask for deletion, your information will be deleted or anonymised unless it needs to be kept for legal or legitimate business reasons.",
-    },
-    {
-      title: "7. Your rights",
-      body: "You may ask to access, correct, delete, or restrict the use of your personal information. You may also object to certain uses or withdraw consent where processing is based on consent.",
-    },
-    {
-      title: "8. Contact",
-      body: `To ask a privacy question, request deletion, or withdraw marketing consent, contact ${cafeName} or email ${SUPPORT_EMAIL}.`,
-    },
-  ];
+function getPrivacyNoticeSections(cafeName = "this business") {
+  return launchPrivacy.sections.map((section) => ({ ...section, body: section.body.replaceAll("{{cafe}}", cafeName) }));
 }
 
 const SCANNER_API_BASE_URL = "";
@@ -220,10 +181,10 @@ function fetchScannerActivity(deviceToken) {
   return scannerRequestJson(`/api/merchant/scanner/activity${tokenQuery}`);
 }
 
-function submitScannerScan({ deviceToken, scanValue, requestId }) {
+function submitScannerScan({ deviceToken, scanValue, requestId, birthdayPurchase }) {
   return scannerRequestJson("/api/merchant/scanner/scan", {
     method: "POST",
-    body: JSON.stringify(buildScannerScanRequest({ deviceToken, scanValue, requestId })),
+    body: JSON.stringify(buildScannerScanRequest({ deviceToken, scanValue, requestId, birthdayPurchase })),
   });
 }
 
@@ -256,6 +217,8 @@ function redeemScannerReward({ deviceToken, scanResult, requestId }) {
     method: "POST",
     body: JSON.stringify(buildScannerRedemptionRequest({
       action: buildScannerActionBody(deviceToken, scanResult),
+      rewardType: scanResult?.rewardType,
+      birthdayRewardYear: scanResult?.birthdayRewardYear,
       requestId,
     })),
   });
@@ -501,13 +464,10 @@ function DemoJoinPage() {
   }
 
   return (
-    <main className="ps-flow min-h-screen px-5 py-8 text-[var(--ps-espresso)] sm:px-6 lg:px-8">
+    <main className="ps-brand-surface ps-demo-flow ps-flow min-h-screen px-5 py-8 text-[var(--ps-espresso)] sm:px-6 lg:px-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <section className="ps-flow-card">
-          <a href="/" className="ps-flow-brand" aria-label="PocketStamp home">
-            <span>POCKETSTAMP</span>
-            <small>Apple Wallet loyalty for cafés</small>
-          </a>
+          <Brand />
 
           <div className="mt-10">
             <p className="ps-eyebrow">Demo Wallet card</p>
@@ -519,7 +479,7 @@ function DemoJoinPage() {
               iPhone.
             </p>
             <p className="mt-3 leading-7 text-[var(--ps-muted)]">
-              PocketStamp helps cafés replace paper stamp cards with a branded
+              PocketStamp helps businesses replace paper stamp cards with a branded
               Apple Wallet loyalty card, customer list, and automatic reminders.
             </p>
           </div>
@@ -555,7 +515,7 @@ function DemoJoinPage() {
 
             <div className="ps-consent-section">
               <p className="ps-consent-helper">
-                We use your details to create and manage your Apple Wallet loyalty card for this café.
+                We use your details to create and manage your Apple Wallet loyalty card for this business.
               </p>
 
               <label className="ps-consent-option">
@@ -593,7 +553,7 @@ function DemoJoinPage() {
                   onChange={(event) => setMarketingOptIn(event.target.checked)}
                 />
                 <span>
-                  I’d like to receive offers, rewards, and updates from this café by email and Apple Wallet notifications. I can unsubscribe at any time.
+                  I’d like to receive offers, rewards, and updates from this business by email and Apple Wallet notifications. I can unsubscribe at any time.
                 </span>
               </label>
             </div>
@@ -631,7 +591,7 @@ function DemoJoinPage() {
   );
 }
 
-function LegalNoticeModal({ cafeName = "this café", type, onClose }) {
+function LegalNoticeModal({ cafeName = "this business", type, onClose }) {
   useEffect(() => {
     if (!type) return undefined;
 
@@ -711,13 +671,10 @@ function DemoSuccessPage() {
   const hasPassUrl = Boolean(passUrl);
 
   return (
-    <main className="ps-flow min-h-screen px-5 py-8 text-[var(--ps-espresso)] sm:px-6 lg:px-8">
+    <main className="ps-brand-surface ps-demo-flow ps-flow min-h-screen px-5 py-8 text-[var(--ps-espresso)] sm:px-6 lg:px-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
         <section className="ps-flow-card">
-          <a href="/" className="ps-flow-brand" aria-label="PocketStamp home">
-            <span>POCKETSTAMP</span>
-            <small>Apple Wallet loyalty for cafés</small>
-          </a>
+          <Brand />
 
           <div className="mt-10">
             <p className="ps-eyebrow">Demo card ready</p>
@@ -750,7 +707,7 @@ function DemoSuccessPage() {
           <p className="mt-5 text-sm leading-6 text-[var(--ps-muted)]">
             {hasPassUrl
               ? "Safari may briefly open the pass file before Apple Wallet appears. After adding the card, you can return to this page."
-              : "This is a sample PocketStamp card. It updates like a real café loyalty card."}
+              : "This is a sample PocketStamp card. It updates like a real business loyalty card."}
           </p>
         </section>
 
@@ -760,22 +717,6 @@ function DemoSuccessPage() {
         </section>
       </div>
     </main>
-  );
-}
-
-function SiteFooter() {
-  return (
-    <footer className="ps-footer">
-      <div className="ps-section-shell">
-        <p>© {new Date().getFullYear()} PocketStamp.</p>
-        <div>
-          <a href={contactUrl}>Contact</a>
-          <a href={`mailto:${SALES_EMAIL}`}>{SALES_EMAIL}</a>
-          <a href={demoJoinUrl}>Try the PocketStamp demo card</a>
-          <a href="/download">PocketStamp Scanner · Android Download</a>
-        </div>
-      </div>
-    </footer>
   );
 }
 
@@ -800,8 +741,8 @@ function PublicLegalPage({ type }) {
     : "Read the PocketStamp privacy policy for digital loyalty cards.";
   const canonicalPath = isTerms ? loyaltyTermsUrl : privacyPolicyUrl;
   const sections = isTerms
-    ? getLoyaltyTermsSections("your café")
-    : getPrivacyNoticeSections("your café");
+    ? getLoyaltyTermsSections("your business")
+    : getPrivacyNoticeSections("your business");
 
   usePageMetadata({
     title: `${title} | PocketStamp`,
@@ -810,18 +751,10 @@ function PublicLegalPage({ type }) {
   });
 
   return (
-    <main className="ps-site ps-contact min-h-screen">
-      <header className="ps-site-header">
-        <nav className="ps-nav-shell" aria-label="Primary navigation">
-          <a href="/" className="ps-wordmark" aria-label="PocketStamp home">
-            <span className="ps-logo-mark" aria-hidden="true">P</span>
-            <span>PocketStamp</span>
-          </a>
-          <a href={contactUrl} className="ps-nav-link">Contact</a>
-        </nav>
-      </header>
+    <div className="mk-site ps-public-page">
+      <Navigation currentPage="support" />
 
-      <article className="ps-contact-shell ps-public-legal">
+      <main id="main-content" className="mk-container ps-public-content ps-public-legal">
         <p className="ps-eyebrow">Legal</p>
         <h1 className="ps-display">{title}</h1>
         <p className="ps-public-legal-version">
@@ -839,11 +772,14 @@ function PublicLegalPage({ type }) {
               ) : null}
             </section>
           ))}
+          {!isTerms && <section><h2 className="ps-display">Service providers and subprocessors</h2>
+            <ul>{launchPrivacy.providers.map(provider => <li key={provider.name}><a href={provider.url} target="_blank" rel="noreferrer">{provider.name}</a> — {provider.purpose}</li>)}</ul>
+          </section>}
         </div>
-      </article>
+      </main>
 
-      <SiteFooter />
-    </main>
+      <Footer />
+    </div>
   );
 }
 
@@ -855,18 +791,10 @@ function ContactPage() {
   });
 
   return (
-    <main className="ps-site ps-contact min-h-screen">
-      <header className="ps-site-header">
-        <nav className="ps-nav-shell" aria-label="Primary navigation">
-          <a href="/" className="ps-wordmark" aria-label="PocketStamp home">
-            <span className="ps-logo-mark" aria-hidden="true">P</span>
-            <span>PocketStamp</span>
-          </a>
-          <a href="/" className="ps-nav-link">Home</a>
-        </nav>
-      </header>
+    <div className="mk-site ps-public-page">
+      <Navigation currentPage="support" />
 
-      <div className="ps-contact-shell">
+      <main id="main-content" className="mk-container ps-public-content">
         <section className="ps-contact-intro" aria-labelledby="contact-title">
           <p className="ps-eyebrow">Support</p>
           <h1 id="contact-title" className="ps-display">Contact PocketStamp</h1>
@@ -890,9 +818,10 @@ function ContactPage() {
           <section className="ps-contact-card">
             <h2 className="ps-display">Business enquiries</h2>
             <p>
-              Interested in offering PocketStamp at your café or business? Contact us to arrange a
-              demonstration or discuss how PocketStamp could work for you.
+              Interested in offering PocketStamp at your business or business? Start building your loyalty card,
+              or contact us to discuss how PocketStamp could work for you.
             </p>
+            <a href="/get-started">Get started</a>
             <a href={`mailto:${SUPPORT_EMAIL}`}>Email PocketStamp business enquiries at {SUPPORT_EMAIL}</a>
           </section>
         </div>
@@ -905,10 +834,10 @@ function ContactPage() {
             <a href="/">Home</a>
           </div>
         </nav>
-      </div>
+      </main>
 
-      <SiteFooter />
-    </main>
+      <Footer />
+    </div>
   );
 }
 
@@ -924,48 +853,12 @@ function extractScannerDevice(payload = {}) {
   );
 }
 
-function ScannerDownloadPage() {
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  const apkPath = "/downloads/PocketStamp-Scanner-v1.1.1.apk";
+function RetiredDownloadRedirect() {
+  useEffect(() => {
+    window.location.replace("/");
+  }, []);
 
-  usePageMetadata({
-    title: "PocketStamp Scanner for Android | PocketStamp",
-    description: "Download PocketStamp Scanner for compatible Android POS tablets and set up Wallet loyalty for your café.",
-    canonicalUrl: "https://www.getpocketstamp.com/download",
-  });
-
-  return (
-    <main className="ps-site ps-download-page">
-      <header className="ps-download-header">
-        <a href="/" className="ps-wordmark" aria-label="PocketStamp home">
-          <span className="ps-logo-mark" aria-hidden="true">P</span>
-          <span>PocketStamp</span>
-        </a>
-      </header>
-
-      <section className="ps-download-panel" aria-labelledby="download-title">
-        <div className="ps-download-icon" aria-hidden="true">↓</div>
-        <p className="ps-eyebrow">PocketStamp Scanner · Android</p>
-        <h1 id="download-title" className="ps-display">PocketStamp Scanner</h1>
-        <p className="ps-download-intro">
-          Download PocketStamp Scanner, then open the app and enter the setup code from your PocketStamp merchant dashboard.
-        </p>
-        <a className="ps-download-button" href={apkPath} download="PocketStamp-Scanner-v1.1.1.apk">
-          Download PocketStamp Scanner
-        </a>
-        <p className="ps-download-meta">Version 1.1.1 <span aria-hidden="true">·</span> Android</p>
-        {!isAndroid ? (
-          <p className="ps-download-compatibility">
-            PocketStamp Scanner is designed for compatible Android POS tablets. We’ll confirm compatibility as part of setup.
-          </p>
-        ) : null}
-        <p className="ps-download-support">
-          After installing, open PocketStamp Scanner and enter the setup code provided from your PocketStamp merchant dashboard.
-        </p>
-        <a href="/" className="ps-download-back">← Back to PocketStamp</a>
-      </section>
-    </main>
-  );
+  return <BrandedState title="Opening PocketStamp…" action={<a href="/">Go to homepage</a>} />;
 }
 
 function getScannerMerchantName(device = {}) {
@@ -975,7 +868,7 @@ function getScannerMerchantName(device = {}) {
     device.merchant?.name,
     device.merchant?.cafeName,
     device.merchant?.displayName,
-    "PocketStamp café",
+    "PocketStamp business",
   );
 }
 
@@ -1161,14 +1054,8 @@ function maskScannerId(value) {
   return `${text.slice(0, 5)}...${text.slice(-4)}`;
 }
 
-function formatScannerDateTime(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
+function formatScannerDateTime(value, timeContext) {
+  return value ? formatScannerTimestamp(value, timeContext).full : "";
 }
 
 function cameraContextAllowsScanning() {
@@ -1207,9 +1094,9 @@ function getScanMessage(errorOrPayload) {
 function getScannerBranding(device = {}) {
   const branding = device.branding || {};
   return {
-    backgroundColor: pickFirst(branding.backgroundColor, device.backgroundColor, "#fbf7ef"),
-    foregroundColor: pickFirst(branding.foregroundColor, device.foregroundColor, "#26211d"),
-    labelColor: pickFirst(branding.labelColor, device.labelColor, "#6f6860"),
+    backgroundColor: pickFirst(branding.backgroundColor, device.backgroundColor, "#f6f8fc"),
+    foregroundColor: pickFirst(branding.foregroundColor, device.foregroundColor, "#14213d"),
+    labelColor: pickFirst(branding.labelColor, device.labelColor, "#5d6b82"),
     logoPath: pickFirst(device.logoPath, device.logoUrl, branding.logoPath, branding.logoUrl),
   };
 }
@@ -1248,9 +1135,10 @@ class ScannerRenderBoundary extends Component {
 
 function ScannerFallbackScreen({ title, message }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-[var(--ps-cream)] px-5 py-8 text-[var(--ps-espresso)]">
+    <main className="ps-brand-surface grid min-h-screen place-items-center bg-[var(--ps-cream)] px-5 py-8 text-[var(--ps-espresso)]">
       <section className="w-full max-w-3xl rounded-[2rem] bg-red-50 p-8 text-center shadow-[var(--ps-shadow)] ring-2 ring-red-200">
-        <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-white text-4xl font-black text-red-800 ring-1 ring-red-200">
+        <Brand />
+        <div className="mx-auto mt-6 grid h-20 w-20 place-items-center rounded-full bg-white text-4xl font-black text-red-800 ring-1 ring-red-200">
           !
         </div>
         <h1 className="mt-6 text-[clamp(2.6rem,8vw,5.8rem)] font-black leading-none text-red-800">
@@ -1262,15 +1150,6 @@ function ScannerFallbackScreen({ title, message }) {
       </section>
     </main>
   );
-}
-
-function KioskStat({ label, value }) {
-  return value ? (
-    <div className="rounded-2xl bg-white/70 p-4 ring-1 ring-[var(--ps-border)]">
-      <p className="text-sm font-bold uppercase text-[var(--ps-muted)]">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-[var(--ps-espresso)]">{value}</p>
-    </div>
-  ) : null;
 }
 
 function CameraScannerModal({ isOpen, isProcessing, onClose, onDetected }) {
@@ -1389,7 +1268,7 @@ function CameraScannerModal({ isOpen, isProcessing, onClose, onDetected }) {
 
       if (!navigator.mediaDevices?.getUserMedia) {
         setCameraStatus("unsupported");
-        setCameraError("Camera scanning is not available on this tablet. Use the counter scanner or manual code instead.");
+        setCameraError("Camera scanning is not available on this device. Use the counter scanner or manual code instead.");
         return;
       }
 
@@ -1422,45 +1301,17 @@ function CameraScannerModal({ isOpen, isProcessing, onClose, onDetected }) {
         ? "QR detected, processing..."
         : cameraStatus === "unsupported" || cameraStatus === "error"
           ? cameraError || "Camera unavailable / permission denied"
-          : "Point camera at the customer’s Apple Wallet QR code";
+          : "Point at the customer’s Wallet QR code";
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 px-4 py-6">
-      <section className="w-full max-w-2xl rounded-3xl bg-[#fffdf8] p-5 text-[var(--ps-espresso)] shadow-[var(--ps-shadow)] ring-1 ring-[var(--ps-border)]">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold uppercase text-[var(--ps-muted)]">Tablet camera</p>
-            <h2 className="mt-1 text-2xl font-semibold">Scan with tablet camera</h2>
-          </div>
-          <button type="button" onClick={onClose} className="ps-button-secondary bg-white">
-            Stop camera
-          </button>
-        </div>
-
-        <div className="mt-5 overflow-hidden rounded-2xl bg-black ring-1 ring-[var(--ps-border)]">
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            className={`aspect-[4/3] w-full object-cover ${cameraStatus === "scanning" ? "block" : "hidden"}`}
-          />
-          {cameraStatus !== "scanning" ? (
-            <div className="grid aspect-[4/3] place-items-center bg-[#f6efe3] p-6 text-center">
-              <p className="text-xl font-bold">{statusText}</p>
-            </div>
-          ) : null}
-        </div>
-
-        {cameraStatus === "scanning" ? (
-          <p className="mt-4 text-center text-lg font-semibold text-[var(--ps-muted)]">{statusText}</p>
-        ) : null}
-        {isProcessing || cameraStatus === "detected" ? (
-          <p className="mt-3 rounded-xl bg-[#e7f7f3] p-3 text-center text-sm font-bold text-[#0f6f5f]">
-            QR detected, processing...
-          </p>
-        ) : null}
-      </section>
-    </div>
+    <ScannerDialog open={isOpen} title="Scan with camera" titleId="scanner-camera-title" onClose={onClose} closeLabel="Stop camera" className="ps-scanner-camera-dialog">
+      <div className="ps-scanner-camera-view">
+        <video ref={videoRef} muted playsInline />
+        {cameraStatus !== "scanning" && <p role="status">{statusText}</p>}
+      </div>
+      {cameraStatus === "scanning" && <p className="ps-scanner-camera-instruction">{statusText}</p>}
+      {isProcessing || cameraStatus === "detected" ? <p role="status" className="ps-scanner-dialog-success">QR detected, processing...</p> : null}
+    </ScannerDialog>
   );
 }
 
@@ -1474,134 +1325,62 @@ function CustomerAdjustmentModal({
   authoritativeStamps,
   isReady,
   fallbackThreshold,
+  timeContext,
   onChangeStamps,
   onChangeNote,
   onSave,
   onClose,
 }) {
-  const dialogRef = useRef(null);
   const currentStamps = Number(getScanCurrentStamps(customerResult) ?? 0);
   const threshold = Number(getScanRewardThreshold(customerResult) ?? fallbackThreshold ?? 10);
   const maxStamps = Number.isFinite(threshold) && threshold >= 0 ? threshold : 10;
   const passSerial = getScanPassSerial(customerResult);
   const customerId = getScanCustomerId(customerResult);
   const identifierValue = maskScannerId(passSerial || customerId);
-  const lastActivity = formatScannerDateTime(getScanLastActivity(customerResult));
-
-  useEffect(() => {
-    if (isOpen) dialogRef.current?.focus();
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    function handleEscape(event) {
-      if (event.key === "Escape" && !isSaving) onClose();
-    }
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, isSaving, onClose]);
+  const lastActivity = formatScannerDateTime(getScanLastActivity(customerResult), timeContext);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 px-4 py-6">
-      <section
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="scanner-adjustment-title"
-        tabIndex="-1"
-        className="w-full max-w-lg rounded-3xl bg-[#fffdf8] p-5 text-[var(--ps-espresso)] shadow-[var(--ps-shadow)] ring-1 ring-[var(--ps-border)] outline-none"
-      >
-        <p className="text-sm font-bold uppercase tracking-wide text-[var(--ps-muted)]">Customer correction</p>
-        <h2 id="scanner-adjustment-title" className="mt-1 text-2xl font-semibold">
-          {getScanCustomerName(customerResult) || "Customer"}
-        </h2>
-        {getScanCustomerEmail(customerResult) ? (
-          <p className="mt-1 text-sm font-semibold text-[var(--ps-muted)]">{getScanCustomerEmail(customerResult)}</p>
-        ) : null}
-
-        <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-[var(--ps-border)]">
-          <p className="text-sm font-bold uppercase text-[var(--ps-muted)]">Current balance</p>
-          <p className="mt-1 text-xl font-semibold">
-            {Number.isFinite(authoritativeStamps) ? `${authoritativeStamps} of ${maxStamps} stamps` : `${currentStamps} of ${maxStamps} stamps`}
-          </p>
-          {isLoading ? <p className="mt-1 text-sm font-semibold text-[var(--ps-muted)]">Refreshing current balance...</p> : null}
-          {lastActivity ? <p className="mt-2 text-xs font-semibold text-[var(--ps-muted)]">Last activity {lastActivity}</p> : null}
-          {identifierValue ? <p className="mt-1 text-xs text-[var(--ps-muted)]">Reference {identifierValue}</p> : null}
+    <ScannerDialog open={isOpen} returnFocusSelector=".ps-scanner-utilities > button" title="Correct balance" titleId="scanner-adjustment-title" onClose={onClose} dismissDisabled={isSaving}
+      footer={<>
+        <button type="submit" form="scanner-adjustment-form" aria-label="Save adjustment" disabled={isSaving || !isReady} className="ps-button-primary">{isSaving ? "Saving…" : "Save"}</button>
+        <button type="button" onClick={onClose} disabled={isSaving} className="ps-button-secondary">Cancel</button>
+      </>}>
+      <p className="ps-scanner-dialog-customer">{getScanCustomerName(customerResult) || "Customer"}</p>
+      {getScanCustomerEmail(customerResult) && <p className="ps-scanner-dialog-muted">{getScanCustomerEmail(customerResult)}</p>}
+      <p className="ps-scanner-balance">Current balance <strong>{Number.isFinite(authoritativeStamps) ? authoritativeStamps : currentStamps} / {maxStamps} stamps</strong></p>
+      {isLoading && <p role="status">Refreshing current balance…</p>}
+      <form id="scanner-adjustment-form" onSubmit={onSave}>
+        <label htmlFor="scanner-adjusted-count" className="ps-scanner-field-label">Set stamp count</label>
+        <div className="ps-scanner-stepper">
+          <button type="button" onClick={() => onChangeStamps(Math.max(0, currentStamps - 1))} disabled={isSaving || !isReady || currentStamps <= 0} aria-label="Remove one stamp">−</button>
+          <input id="scanner-adjusted-count" type="text" inputMode="numeric" pattern="[0-9]*" value={currentStamps} onChange={(event) => onChangeStamps(event.target.value)} aria-label="Adjusted stamp count" disabled={isSaving || !isReady} />
+          <button type="button" onClick={() => onChangeStamps(Math.min(maxStamps, currentStamps + 1))} disabled={isSaving || !isReady || currentStamps >= maxStamps} aria-label="Add one stamp">+</button>
         </div>
-
-        <form className="mt-4 grid gap-4" onSubmit={onSave}>
-          <label className="block">
-            <span className="text-sm font-bold text-[var(--ps-muted)]">Adjust stamp count</span>
-            <div className="mt-2 grid grid-cols-[3.75rem_1fr_3.75rem] overflow-hidden rounded-2xl border border-[var(--ps-border)] bg-white">
-              <button
-                type="button"
-                onClick={() => onChangeStamps(Math.max(0, currentStamps - 1))}
-                disabled={isSaving || !isReady || currentStamps <= 0}
-                aria-label="Remove one stamp"
-                className="grid min-h-14 place-items-center border-r border-[var(--ps-border)] text-2xl font-semibold disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                -
-              </button>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={currentStamps}
-                onChange={(event) => onChangeStamps(event.target.value)}
-                aria-label="Adjusted stamp count"
-                className="min-w-0 border-0 bg-white text-center text-2xl font-bold outline-none"
-                disabled={isSaving || !isReady}
-              />
-              <button
-                type="button"
-                onClick={() => onChangeStamps(Math.min(maxStamps, currentStamps + 1))}
-                disabled={isSaving || !isReady || currentStamps >= maxStamps}
-                aria-label="Add one stamp"
-                className="grid min-h-14 place-items-center border-l border-[var(--ps-border)] text-2xl font-semibold disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                +
-              </button>
-            </div>
-          </label>
-
-          <label className="block">
-            <span className="text-sm font-bold text-[var(--ps-muted)]">Optional note</span>
-            <input
-              onChange={(event) => onChangeNote(event.target.value)}
-              className="ps-input mt-2 bg-white"
-              placeholder="Optional"
-              disabled={isSaving || !isReady}
-            />
-          </label>
-
-          <p className="text-sm font-semibold text-[var(--ps-muted)]">Manual changes are logged.</p>
-
-          {error ? <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-800 ring-1 ring-red-200">{error}</p> : null}
-          {success ? <p className="rounded-xl bg-[#e7f7f3] p-3 text-sm font-bold text-[#0f6f5f] ring-1 ring-emerald-200">{success}</p> : null}
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="submit" disabled={isSaving || !isReady} className="ps-button-primary disabled:cursor-not-allowed disabled:opacity-60">
-              Save adjustment
-            </button>
-            <button type="button" onClick={onClose} disabled={isSaving} className="ps-button-secondary bg-white disabled:cursor-not-allowed disabled:opacity-60">
-              Cancel
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+        <details className="ps-scanner-details">
+          <summary>Details &amp; note</summary>
+          {lastActivity && <p>Last activity {lastActivity}</p>}
+          {identifierValue && <p>Reference {identifierValue}</p>}
+          <label className="ps-scanner-field-label">Optional note<input onChange={(event) => onChangeNote(event.target.value)} className="ps-input" placeholder="Reason for correction" disabled={isSaving || !isReady} /></label>
+          <p>Corrections are logged.</p>
+        </details>
+        {error && <p role="alert" className="ps-scanner-inline-error">{error}</p>}
+        {success && <p role="status" className="ps-scanner-dialog-success">{success}</p>}
+      </form>
+    </ScannerDialog>
   );
 }
 
 function ScannerKioskPage() {
-  const deviceToken = new URLSearchParams(window.location.search).get("deviceToken") || "";
+  const [counterPairing] = useState(() => createCounterPairingEntry(window));
+  const deviceToken = counterPairing.isCounterBrowser ? "" : new URLSearchParams(window.location.search).get("deviceToken") || "";
   const [launchCredential] = useState(() => {
     const credential = new URLSearchParams(window.location.hash.slice(1)).get("launch") || "";
     if (credential) window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
     return credential;
   });
+  const legacyExchangeRef = useRef(null);
   const inputRef = useRef(null);
   const manualInputRef = useRef(null);
   const manualCodeRef = useRef("");
@@ -1616,6 +1395,11 @@ function ScannerKioskPage() {
   const quickAddActionControllerRef = useRef(null);
   const scannerCaptureEnabledRef = useRef(true);
   const fullscreenRequestRef = useRef(false);
+  const primaryRef = useRef(null);
+  const keyboardNavigationRef = useRef(true);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isToolsOpen, setIsToolsOpen] = useState(false);
+  const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   if (!scanActionControllerRef.current) {
     scanActionControllerRef.current = createScannerMutationActionController({ namespace: "scanner.scan" });
   }
@@ -1630,6 +1414,7 @@ function ScannerKioskPage() {
   }
   const [device, setDevice] = useState(null);
   const [deviceError, setDeviceError] = useState("");
+  const [counterReadyNotice, setCounterReadyNotice] = useState(null);
   const [scanValue, setScanValue] = useState("");
   const [manualCode, setManualCode] = useState("");
   const [deviceLoadStatus, setDeviceLoadStatus] = useState("loading");
@@ -1668,12 +1453,16 @@ function ScannerKioskPage() {
   const cooldown = pickFirst(device?.cooldownSeconds, device?.stampCooldownSeconds);
   const rewardThreshold = pickFirst(device?.rewardThreshold, device?.threshold);
   const scannerBranding = getScannerBranding(device || {});
+  const scannerTime = getScannerTimeContext(device || {});
   const rewardDecisionPending = scanStatus === "reward_ready";
-  scannerCaptureEnabledRef.current = !isCameraOpen && !isManualOpen && !adjustment.isOpen;
+  scannerCaptureEnabledRef.current = !isCameraOpen && !isManualOpen && !adjustment.isOpen && !isHelpOpen && !isToolsOpen;
 
   function focusScannerInput() {
     window.setTimeout(() => {
       if (!scannerCaptureEnabledRef.current) return;
+      // Keep keyboard navigation intact; pointer-driven service actions return
+      // to hardware capture so the next customer can scan without another tap.
+      if (keyboardNavigationRef.current && document.activeElement?.closest("button,input,select,textarea,a,summary,dialog,[contenteditable]")) return;
       inputRef.current?.focus({ preventScroll: true });
       if (navigator.virtualKeyboard?.hide) {
         try {
@@ -1754,16 +1543,37 @@ function ScannerKioskPage() {
     setDeviceError("");
 
     try {
-      if (launchCredential) await exchangeScannerLaunch(launchCredential);
+      // A valid legacy launch may replace an expired browser cookie. Exchange
+      // it before checking that cookie, but never mix it with a pending QR setup.
+      if (launchCredential) {
+        if (!counterPairing.canExchangeLegacyLaunch) {
+          const error = new Error("pairing_unavailable");
+          error.code = "pairing_unavailable";
+          throw error;
+        }
+        if (!legacyExchangeRef.current) {
+          legacyExchangeRef.current = exchangeScannerLaunch(launchCredential).catch(error => {
+            legacyExchangeRef.current = null;
+            throw error;
+          });
+        }
+        await legacyExchangeRef.current;
+      }
+      await counterPairing.prepare(async (attempt) => {
+        const established = await scannerRequestJson("/api/merchant/scanner/pair", {method:"POST",body:JSON.stringify(attempt)});
+        verifyCounterCookie(await fetchScannerDevice(""), established.device);
+        return established;
+      }, () => fetchScannerDevice(""));
       const payload = await fetchScannerDevice(deviceToken);
       setDevice(extractScannerDevice(payload));
+      setCounterReadyNotice(counterSetupCompletion(extractScannerDevice(payload)));
       setDeviceLoadStatus("ready");
       setScanStatus("idle");
       setReadyMessage("");
       void loadRecentActivity();
     } catch (error) {
-      const message = !deviceToken && (error?.status === 403 || error?.status === 410)
-        ? "This Scanner Mode launch link has expired. Return to the merchant dashboard to open Scanner Mode again."
+      const message = counterPairing.isCounterBrowser || (!deviceToken && [401,403,410].includes(error?.status))
+        ? counterSetupMessage(error)
         : isProbablyNetworkError(error)
         ? "Could not connect to this scanner device."
         : getScanMessage(error);
@@ -1814,7 +1624,7 @@ function ScannerKioskPage() {
       window.clearTimeout(readyTimerRef.current);
       window.clearTimeout(bufferTimerRef.current);
     };
-  }, [deviceToken, launchCredential]);
+  }, [deviceToken, launchCredential, counterPairing]);
 
   useEffect(() => {
     focusScannerInput();
@@ -1833,12 +1643,18 @@ function ScannerKioskPage() {
       ));
       recoverScannerFocus();
     }
+    function markKeyboardNavigation(event) { if (event.key === "Tab" || event.key === "Escape") keyboardNavigationRef.current = true; }
+    function markPointerNavigation() { keyboardNavigationRef.current = false; }
+    document.addEventListener("keydown", markKeyboardNavigation, true);
+    document.addEventListener("pointerdown", markPointerNavigation, true);
     window.addEventListener("focus", recoverScannerFocus);
     window.addEventListener("pageshow", recoverScannerFocus);
     window.addEventListener("orientationchange", recoverScannerFocus);
     document.addEventListener("visibilitychange", recoverScannerFocus);
     document.addEventListener("fullscreenchange", updateFullscreenState);
     return () => {
+      document.removeEventListener("keydown", markKeyboardNavigation, true);
+      document.removeEventListener("pointerdown", markPointerNavigation, true);
       window.removeEventListener("focus", recoverScannerFocus);
       window.removeEventListener("pageshow", recoverScannerFocus);
       window.removeEventListener("orientationchange", recoverScannerFocus);
@@ -1895,7 +1711,7 @@ function ScannerKioskPage() {
         notifyMerchantDataChanged({ source: "scanner", action: nextStatus });
       }
       if (nextStatus === "stamp_added" || nextStatus === "reward_ready") {
-        if (!await loadRecentActivity()) addFallbackActivity("stamp_added", payload);
+        if (!await loadRecentActivity() && nextStatus === "stamp_added") addFallbackActivity("stamp_added", payload);
       }
       if (nextStatus !== "reward_ready") scheduleReady(nextStatus === "stamp_added" ? 3200 : 5200);
     } catch (error) {
@@ -1919,7 +1735,7 @@ function ScannerKioskPage() {
     function isProtectedTarget(target) {
       if (!(target instanceof Element)) return false;
       if (target === inputRef.current) return false;
-      return Boolean(target.closest("input, textarea, select, button, [contenteditable]"));
+      return Boolean(target.closest("input, textarea, select, button, a, summary, [contenteditable]"));
     }
 
     function submitBufferedScan() {
@@ -1940,14 +1756,13 @@ function ScannerKioskPage() {
         clearGlobalScannerBuffer();
         return;
       }
-      if (isCameraOpen || adjustment.isOpen) {
+      if (isCameraOpen || adjustment.isOpen || isHelpOpen) {
         clearGlobalScannerBuffer();
         return;
       }
 
       if (isProtectedTarget(event.target)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.isTrusted && event.key !== "Escape") enterScannerFullscreen();
 
       if (event.key === "Enter") {
         if (scannerBufferRef.current) {
@@ -1980,7 +1795,7 @@ function ScannerKioskPage() {
       document.removeEventListener("keydown", handleGlobalScannerKeyDown);
       window.clearTimeout(bufferTimerRef.current);
     };
-  }, [adjustment.isOpen, deviceLoadStatus, isCameraOpen, isProcessing, scanStatus]);
+  }, [adjustment.isOpen, deviceLoadStatus, isCameraOpen, isHelpOpen, isProcessing, scanStatus]);
 
   function handleCameraDetected(decodedValue) {
     if (isProcessing || rewardDecisionPending) return;
@@ -2249,6 +2064,31 @@ function ScannerKioskPage() {
     }
   }
 
+  async function handleBirthdayPurchase() {
+    if (!scanResult || isProcessing || redemptionActionControllerRef.current.state().pending) return;
+    const purchase = scanResult;
+    const key = JSON.stringify({ action: "birthday_purchase", pass: purchase.passSerial, event: purchase.eventId, year: purchase.birthdayRewardYear });
+    setIsProcessing(true);
+    setQuickAddError("");
+    try {
+      const execution = await redemptionActionControllerRef.current.submit(key, requestId =>
+        submitScannerScan({ deviceToken, scanValue: purchase.passSerial, requestId, birthdayPurchase: purchase }));
+      if (!execution.accepted) return;
+      const payload = execution.value;
+      setScanResult(payload);
+      setScanStatus("stamp_added");
+      if (!await loadRecentActivity()) addFallbackActivity("stamp_added", payload);
+      notifyMerchantDataChanged({ source: "scanner", action: "stamp_added" });
+      scheduleReady(3200);
+    } catch (error) {
+      // Keep the confirmation and action key so an uncertain response can be retried.
+      setQuickAddError(getScanMessage(error));
+    } finally {
+      setIsProcessing(false);
+      focusScannerInput();
+    }
+  }
+
   async function handleRedeemReward() {
     if (!scanResult || redemptionActionControllerRef.current.state().pending || isProcessing) return;
     const redemptionKey = JSON.stringify(buildScannerPassBody(scanResult));
@@ -2261,7 +2101,7 @@ function ScannerKioskPage() {
       const payload = execution.value;
       setScanResult(payload);
       setScanStatus("reward_redeemed");
-      if (!await loadRecentActivity()) addFallbackActivity("reward_redeemed", payload);
+      if (!await loadRecentActivity()) addFallbackActivity(payload?.rewardType === "birthday" ? "birthday_reward_redeemed" : "reward_redeemed", payload);
       notifyMerchantDataChanged({ source: "scanner", action: "reward_redeemed" });
       scheduleReady(3600);
     } catch (error) {
@@ -2299,54 +2139,62 @@ function ScannerKioskPage() {
     ? scanStatus === "idle" ? "ready" : scanStatus
     : deviceLoadStatus;
 
+  useEffect(() => {
+    if (scanStatus === "idle" || isHelpOpen || adjustment.isOpen) return;
+    const bounds = primaryRef.current?.getBoundingClientRect();
+    if (bounds && (bounds.top < 0 || bounds.top > window.innerHeight / 2)) {
+      primaryRef.current.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [scanStatus, isHelpOpen, adjustment.isOpen]);
+
   const statusContent = {
     loading: {
       tone: "neutral",
       icon: "PS",
       title: "Connecting scanner...",
-      body: "Checking this tablet can use Scanner Mode.",
+      body: "",
     },
     ready: {
       tone: "ready",
       icon: "⌁",
       title: "Ready to scan",
-      body: readyMessage || "Hold loyalty card under the scanner",
+      body: readyMessage || "Scan the customer’s Wallet QR code.",
     },
     processing: {
       tone: "neutral",
       icon: "...",
       title: "Processing scan",
-      body: "Keep the scanner pointed at the Wallet pass.",
+      body: "Checking this customer’s card…",
     },
     stamp_added: {
       tone: "success",
       icon: "✓",
       title: "Stamp added",
-      body: getScanCustomerName(scanResult) || "Wallet pass updated.",
+      body: "Ready for the next customer.",
     },
     already_stamped_recently: {
       tone: "warning",
       icon: "!",
-      title: "Already stamped recently",
-      body: getCooldownText(scanResult) || "This customer is still inside the cooldown window.",
+      title: "Already stamped",
+      body: getCooldownText(scanResult) || "Please wait before stamping this card again.",
     },
     reward_ready: {
       tone: "reward",
       icon: "★",
-      title: "Reward ready",
+      title: scanResult?.rewardType === "birthday" ? "Birthday reward ready" : "Reward ready",
       body: pickFirst(scanResult?.rewardText, scanResult?.reward?.text, "This customer has earned a reward."),
     },
     reward_redeemed: {
       tone: "success",
       icon: "✓",
-      title: "Reward redeemed",
-      body: getScanCustomerName(scanResult) || "Reward marked as redeemed.",
+      title: scanResult?.rewardType === "birthday" ? "Birthday reward redeemed" : "Reward redeemed",
+      body: scanResult?.rewardType === "birthday" ? "Normal stamps unchanged. Scan again for the next action." : "Ready for the next customer.",
     },
     undo_success: {
       tone: "success",
       icon: "↶",
       title: "Stamp undone",
-      body: getScanCustomerName(scanResult) || "Latest stamp was reversed.",
+      body: "Latest stamp reversed.",
     },
     scan_error: {
       tone: "error",
@@ -2358,13 +2206,13 @@ function ScannerKioskPage() {
       tone: "error",
       icon: "!",
       title: "Could not connect to this scanner device.",
-      body: deviceError || "Reload the scanner setup URL or reconnect from PocketStamp admin.",
+      body: deviceError || "Ask the business owner to set up this counter again.",
     },
     missing_token: {
       tone: "error",
       icon: "!",
-      title: "Missing scanner device token.",
-      body: "Open this page using the scanner setup URL from PocketStamp admin.",
+      title: "This counter needs to be set up.",
+      body: "Ask the business owner to create a new setup link from Counter setup.",
     },
   }[displayStatus] || {};
 
@@ -2379,16 +2227,39 @@ function ScannerKioskPage() {
             ? "bg-red-50 text-red-800 ring-red-200"
             : "bg-white/78 text-[var(--ps-espresso)] ring-[var(--ps-border)]";
 
+  function renderActivity(item, index) {
+    const timestamp = formatScannerTimestamp(item.createdAt, scannerTime);
+    return (
+      <div key={item.id || `scan-activity-${index}`} className={`ps-scanner-activity-row ${index === 0 ? "ps-scanner-latest" : ""}`}>
+        <div className="ps-scanner-activity-main">
+          {index === 0 && <span className="ps-scanner-latest-label">Latest transaction</span>}
+          <p className="ps-scanner-event-summary"><strong>{item.customerName || "Customer"}</strong><span>{getScannerActivitySummary(item.type, item.stampCount)}</span></p>
+          <time dateTime={timestamp.iso}>{timestamp.text}</time>
+        </div>
+        {index === 0 && getQuickExtraStampTarget(item, rewardThreshold) !== null && item.passSerialNumber ? (
+          <button type="button" onClick={() => addQuickExtraStamp(item)} disabled={Boolean(quickAddActivityId) || isProcessing || rewardDecisionPending} className="ps-scanner-row-action ps-button-secondary">
+            {quickAddActivityId === item.id ? "Adding…" : "+1 qualifying item"}
+          </button>
+        ) : null}
+        <details className="ps-scanner-details ps-scanner-receipt-details">
+          <summary>Transaction details</summary>
+          <p>{timestamp.full}</p>
+          {item.passSerialNumber && <button type="button" onClick={() => openAdjustment({ customerId: item.customerId, customerName: item.customerName, passSerialNumber: item.passSerialNumber, currentStamps: item.stampCount })} disabled={Boolean(quickAddActivityId) || isProcessing || rewardDecisionPending} className="ps-button-secondary">Correct balance</button>}
+        </details>
+      </div>
+    );
+  }
+
   return (
     <main
-      className="ps-scanner-kiosk min-h-screen px-5 py-6 sm:px-8"
+      className="ps-brand-surface ps-scanner-kiosk"
       style={{
         backgroundColor: scannerBranding.backgroundColor,
         color: scannerBranding.foregroundColor,
       }}
       onClick={(event) => {
         const target = event.target;
-        if (target instanceof Element && target.closest("button,input,select,textarea,a")) return;
+        if (target instanceof Element && target.closest("button,input,select,textarea,a,summary")) return;
         focusScannerInput();
       }}
     >
@@ -2420,6 +2291,7 @@ function ScannerKioskPage() {
         success={adjustment.success}
         authoritativeStamps={adjustment.authoritativeStamps}
         fallbackThreshold={rewardThreshold}
+        timeContext={scannerTime}
         onChangeStamps={updateAdjustmentStamps}
         onChangeNote={(note) => {
           adjustmentActionControllerRef.current.clear();
@@ -2429,65 +2301,67 @@ function ScannerKioskPage() {
         onClose={closeAdjustment}
       />
 
-      <div className="ps-scanner-shell mx-auto flex min-h-[calc(100vh-3rem)] max-w-6xl flex-col gap-5">
-        <header className="ps-scanner-header flex flex-col gap-3 rounded-3xl bg-[#fffdf8]/90 p-5 text-[var(--ps-espresso)] ring-1 ring-[var(--ps-border)] sm:flex-row sm:items-center sm:justify-between">
-          <div className="ps-scanner-identity flex min-w-0 items-center gap-4">
-            {scannerBranding.logoPath ? (
-              <img
-                src={scannerBranding.logoPath}
-                alt=""
-                className="h-14 w-14 rounded-2xl bg-white object-contain p-2 ring-1 ring-[var(--ps-border)]"
-              />
-            ) : (
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--ps-espresso)] text-lg font-black text-white">
-                PS
-              </span>
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-bold uppercase" style={{ color: scannerBranding.labelColor }}>
-                PocketStamp Scanner Mode
-              </p>
-              <h1 className="mt-1 truncate text-2xl font-semibold">{merchantName}</h1>
-              <p className="mt-1 text-sm font-semibold" style={{ color: scannerBranding.labelColor }}>
-                {deviceName}
-              </p>
-            </div>
+      <ScannerDialog open={isToolsOpen} title="Scanner tools" titleId="scanner-tools-title" onClose={() => setIsToolsOpen(false)}>
+        <div className="ps-scanner-tools-list">
+          {!isFullscreen && document.documentElement.requestFullscreen ? <button type="button" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); setIsToolsOpen(false); enterScannerFullscreen(); }}>Enter fullscreen</button> : null}
+          {isFullscreen && document.fullscreenElement ? <button type="button" onClick={(event) => { event.currentTarget.closest("dialog")?.close(); setIsToolsOpen(false); document.exitFullscreen?.().catch(() => {}); }}>Exit fullscreen</button> : null}
+          <button type="button" aria-haspopup="dialog" onClick={() => { setIsToolsOpen(false); setIsHelpOpen(true); }}>Help / setup</button>
+        </div>
+        <p className="ps-scanner-dialog-muted">{deviceName}</p>
+      </ScannerDialog>
+      <ScannerHelpDialog open={isHelpOpen} onClose={() => setIsHelpOpen(false)}>
+        <AsyncContent label="Loading scanner guide…"><ScannerReopenHelp configured={deviceLoadStatus === "ready"} /></AsyncContent>
+        <dl className="ps-scanner-device-details">
+          <div><dt>Counter</dt><dd>{deviceName}</dd></div>
+          <div><dt>Device status</dt><dd>{scannerDeviceStatus ? toTitle(scannerDeviceStatus) : "Not connected"}</dd></div>
+          <div><dt>Scan mode</dt><dd>{mode ? toTitle(mode) : "—"}</dd></div>
+          <div><dt>Stamp cooldown</dt><dd>{cooldown ?? "—"} seconds</dd></div>
+          <div><dt>Reward threshold</dt><dd>{rewardThreshold ?? "—"} stamps</dd></div>
+        </dl>
+      </ScannerHelpDialog>
+      <div className="ps-scanner-shell">
+        <header className="ps-scanner-header">
+          <div className="ps-scanner-identity">
+            {scannerBranding.logoPath ? <img src={scannerBranding.logoPath} alt="" /> : <span className="mk-brand-mark ps-scanner-brand" aria-hidden="true">P<span /></span>}
+            <div><p className="ps-scanner-wordmark">PocketStamp Scanner</p><h1>{merchantName}</h1></div>
           </div>
-          <div className="ps-scanner-device-meta flex flex-wrap gap-2 text-sm font-semibold text-[var(--ps-muted)]">
-            {!isFullscreen && document.documentElement.requestFullscreen ? (
-              <button type="button" onClick={enterScannerFullscreen} className="rounded-full bg-white px-3 py-2 ring-1 ring-[var(--ps-border)]">
-                Enter fullscreen
-              </button>
-            ) : null}
-            {scannerDeviceStatus ? <span className="rounded-full bg-white px-3 py-2 ring-1 ring-[var(--ps-border)]">{toTitle(scannerDeviceStatus)}</span> : null}
-            {mode ? <span className="rounded-full bg-white px-3 py-2 ring-1 ring-[var(--ps-border)]">{toTitle(mode)}</span> : null}
-            {cooldown ? <span className="rounded-full bg-white px-3 py-2 ring-1 ring-[var(--ps-border)]">{cooldown}s cooldown</span> : null}
-            {rewardThreshold ? <span className="rounded-full bg-white px-3 py-2 ring-1 ring-[var(--ps-border)]">{rewardThreshold} stamps</span> : null}
+          <div className="ps-scanner-connection" data-connected={deviceLoadStatus === "ready"}>
+            <strong><span aria-hidden="true">{deviceLoadStatus === "ready" ? "●" : "○"}</span> {deviceLoadStatus === "ready" ? "Connected" : "Not connected"}</strong>
           </div>
+          <nav className="ps-scanner-header-actions" aria-label="Scanner tools">
+            <button type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus(); clearGlobalScannerBuffer(); setIsToolsOpen(true); }}>Tools</button>
+          </nav>
         </header>
 
-        <section className={`ps-scanner-primary grid flex-1 place-items-center rounded-[2rem] p-7 text-center shadow-[var(--ps-shadow)] ring-2 ${toneClass}`}>
-          <div className="ps-scanner-primary-inner mx-auto min-w-0 max-w-4xl">
-            <div className="ps-scanner-status-icon mx-auto grid h-24 w-24 place-items-center rounded-full bg-white/70 text-5xl font-black ring-1 ring-current/15">
-              {statusContent.icon}
-            </div>
-            <h2 className="ps-scanner-status-title mt-8 text-[clamp(3.2rem,9vw,7.4rem)] font-black leading-[0.92] tracking-normal">
-              {statusContent.title}
-            </h2>
-            <p className="ps-scanner-status-body mx-auto mt-6 max-w-2xl text-[clamp(1.35rem,3vw,2.2rem)] font-semibold leading-tight">
-              {statusContent.body}
-            </p>
+        {counterReadyNotice && deviceLoadStatus === "ready" && <section className="rounded-3xl border border-[var(--ps-border)] bg-white p-6 text-[var(--ps-espresso)]" role="status" aria-live="polite">
+          <p className="text-xs font-bold uppercase tracking-widest text-[var(--ps-blue)]">Counter ready</p>
+          <h2 className="mt-2 text-2xl font-semibold">{counterReadyNotice.deviceName || deviceName} is ready.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed">Staff can now use PocketStamp Scanner on this device without access to your owner account. Your owner dashboard is signed out on this browser.</p>
+          <button className="ps-button-primary mt-5" onClick={() => {dismissCounterSetupCompletion();setCounterReadyNotice(null);focusScannerInput();}}>Open PocketStamp Scanner</button>
+        </section>}
 
-            <div className="ps-scanner-stats mx-auto mt-8 grid max-w-3xl gap-3 sm:grid-cols-2">
-              <KioskStat label="Customer" value={getScanCustomerName(scanResult)} />
-              <KioskStat label="Stamps" value={getScanStamps(scanResult)} />
+        <div className="ps-scanner-workspace">
+        <section ref={primaryRef} className={`ps-scanner-primary ${toneClass}`} data-state={displayStatus} aria-label="Scanner workspace" aria-busy={isProcessing}>
+          <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            {isProcessing && rewardDecisionPending ? "Redeeming reward" : statusContent.title}{displayStatus !== "ready" ? `. ${statusContent.body}` : ""}{scanResult && displayStatus !== "processing" ? `. ${getScanCustomerName(scanResult) || ""}. ${getScanStamps(scanResult) !== undefined ? `${getScanStamps(scanResult)} stamps.` : ""}` : ""}
+          </div>
+          <div className="ps-scanner-primary-inner">
+            <div className="ps-scanner-status-icon" aria-hidden="true">
+              {displayStatus === "ready" ? <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M16 5H8a3 3 0 0 0-3 3v8m27-11h8a3 3 0 0 1 3 3v8M5 32v8a3 3 0 0 0 3 3h8m27-11v8a3 3 0 0 1-3 3h-8"/><path d="M14 14h7v7h-7zm13 0h7v7h-7zm-13 13h7v7h-7zm13 0v7h7v-7z"/></svg> : statusContent.icon}
             </div>
-
+            <h2 className="ps-scanner-status-title">{statusContent.title}</h2>
+            {scanResult && ["stamp_added", "reward_ready", "already_stamped_recently", "reward_redeemed", "undo_success"].includes(displayStatus) && <div className="ps-scanner-result-detail">
+              <p className="ps-scanner-customer">{getScanCustomerName(scanResult) || "Customer"}</p>
+              {getScanCurrentStamps(scanResult) !== undefined && <p className="ps-scanner-count"><strong>{getScanCurrentStamps(scanResult)}</strong><span> / {getScanRewardThreshold(scanResult) ?? rewardThreshold ?? "?"} stamps</span></p>}
+            </div>}
+            {statusContent.body && <p className="ps-scanner-status-body">{statusContent.body}</p>}
+            {displayStatus === "reward_ready" && <p className="ps-scanner-confirmation">Redeem only when the customer claims their reward.</p>}
             <div className="ps-scanner-actions mt-9 flex flex-wrap justify-center gap-3">
               {deviceLoadStatus === "ready" ? (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(event) => {
+                    event.currentTarget.focus();
                     window.clearTimeout(readyTimerRef.current);
                     scanActionControllerRef.current.clear();
                     clearManualAndScannerState();
@@ -2495,9 +2369,9 @@ function ScannerKioskPage() {
                     setIsCameraOpen(true);
                   }}
                   disabled={isProcessing || rewardDecisionPending}
-                  className="ps-button-primary bg-[var(--ps-espresso)] text-lg disabled:cursor-not-allowed disabled:opacity-60"
+                  className="ps-scanner-camera ps-button-primary bg-[var(--ps-espresso)] text-lg disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Scan with tablet camera
+                  Scan with camera
                 </button>
               ) : null}
               {["stamp_added", "already_stamped_recently", "reward_redeemed"].includes(displayStatus) && scanResult ? (
@@ -2507,7 +2381,7 @@ function ScannerKioskPage() {
                   disabled={isProcessing}
                   className="ps-button-secondary bg-white text-lg disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  View / adjust customer
+                  Correct balance
                 </button>
               ) : null}
               {displayStatus === "stamp_added" ? (
@@ -2522,14 +2396,19 @@ function ScannerKioskPage() {
               ) : null}
               {displayStatus === "reward_ready" ? (
                 <>
+                  {scanResult?.rewardType === "birthday" ? <p className="w-full text-center text-sm">Redeeming the birthday reward keeps earned stamps.{scanResult.normalRewardReady ? " Their normal reward is also ready. Scan again after birthday redemption to redeem it separately." : ""}</p> : null}
                   <button
                     type="button"
                     onClick={handleRedeemReward}
                     disabled={isProcessing}
                     className="ps-button-primary bg-[var(--ps-espresso)] text-lg disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Redeem reward
+                    {isProcessing ? "Processing…" : scanResult?.rewardType === "birthday" ? "Redeem birthday reward" : "Redeem reward"}
                   </button>
+                  {scanResult?.rewardType === "birthday" ? <button type="button" onClick={handleBirthdayPurchase} disabled={isProcessing}
+                    className="ps-button-secondary bg-white text-lg disabled:cursor-not-allowed disabled:opacity-60">
+                    Add stamp &amp; keep birthday reward
+                  </button> : null}
                   <button
                     type="button"
                     onClick={() => {
@@ -2539,9 +2418,10 @@ function ScannerKioskPage() {
                       clearManualAndScannerState();
                       focusScannerInput();
                     }}
+                    disabled={isProcessing}
                     className="ps-button-secondary bg-white text-lg"
                   >
-                    Cancel / Back to ready
+                    {scanResult?.rewardType === "birthday" ? "Cancel" : "Keep reward"}
                   </button>
                 </>
               ) : null}
@@ -2571,73 +2451,24 @@ function ScannerKioskPage() {
               ) : null}
             </div>
           </div>
-        </section>
 
-        <footer className="ps-scanner-secondary grid gap-4 lg:grid-cols-[1fr_24rem]">
-          <div className="ps-scanner-activity rounded-2xl bg-[#fffdf8]/82 p-4 ring-1 ring-[var(--ps-border)]">
-            <p className="text-sm font-bold uppercase text-[var(--ps-muted)]">Recent activity</p>
-            <div className="ps-scanner-activity-list mt-3 grid gap-2">
-              {recentActivity.length ? recentActivity.filter(Boolean).map((item, index) => (
-                  <div key={item.id || `scan-activity-${index}`} className="ps-scanner-activity-row grid gap-2 rounded-xl bg-white p-3 text-sm ring-1 ring-[var(--ps-border)]">
-                    <span className="ps-scanner-activity-main min-w-0">
-                      <span className="block font-semibold text-[var(--ps-muted)]">{formatScannerActivityTime(item.createdAt)}</span>
-                      <span className="mt-0.5 block leading-snug">
-                        <strong className="font-bold text-[var(--ps-espresso)]">{getScannerActivityFirstName(item.customerName)}</strong>
-                        <span className="font-semibold text-[var(--ps-muted)]"> · {getScannerActivitySummary(item.type, item.stampCount)}</span>
-                      </span>
-                    </span>
-                    {item.passSerialNumber ? (
-                    <span className="ps-scanner-activity-actions flex items-center justify-end gap-1.5">
-                      {index === 0 && getQuickExtraStampTarget(item, rewardThreshold) !== null ? (
-                        <button
-                          type="button"
-                          onClick={() => addQuickExtraStamp(item)}
-                          disabled={Boolean(quickAddActivityId) || rewardDecisionPending}
-                          className="ps-scanner-row-action ps-button-secondary bg-white px-2.5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {quickAddActivityId === item.id ? "Adding..." : "+1 more"}
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => openAdjustment({
-                          customerId: item.customerId,
-                          customerName: item.customerName,
-                          passSerialNumber: item.passSerialNumber,
-                          currentStamps: item.stampCount,
-                        })}
-                        disabled={Boolean(quickAddActivityId) || rewardDecisionPending}
-                        className="ps-scanner-row-action ps-button-secondary bg-white px-2.5 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        Adjust
-                      </button>
-                    </span>
-                  ) : null}
-                </div>
-              )) : activityLoadStatus === "loading" ? (
-                <p className="rounded-xl bg-white p-3 text-sm font-semibold text-[var(--ps-muted)] ring-1 ring-[var(--ps-border)]">
-                  Loading activity...
-                </p>
-              ) : activityLoadStatus === "loaded" ? (
-                <p className="rounded-xl bg-white p-3 text-sm font-semibold text-[var(--ps-muted)] ring-1 ring-[var(--ps-border)]">
-                  No scans yet.
-                </p>
-              ) : null}
-              {quickAddError ? <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800 ring-1 ring-red-200">{quickAddError}</p> : null}
-            </div>
-          </div>
-          <section className="ps-scanner-utilities rounded-2xl bg-[#fffdf8]/82 p-4 ring-1 ring-[var(--ps-border)]">
+          {recentActivity[0] && <div className="ps-scanner-latest-wrap">{renderActivity(recentActivity[0], 0)}</div>}
+          {quickAddError && <p className="ps-scanner-inline-error" role="alert">{quickAddError}</p>}
+          <section className="ps-scanner-utilities">
             <button
               type="button"
               onClick={toggleManualEntry}
+              aria-expanded={isManualOpen}
+              aria-controls="scanner-manual-form"
               disabled={rewardDecisionPending}
               className="flex w-full items-center justify-between gap-3 text-left text-sm font-bold uppercase text-[var(--ps-muted)]"
             >
-              <span>Manual code entry</span>
+              <span>Enter card code</span>
               <span className="text-lg">{isManualOpen ? "-" : "+"}</span>
             </button>
             {isManualOpen ? (
               <form
+                id="scanner-manual-form"
                 className="mt-4"
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -2656,9 +2487,6 @@ function ScannerKioskPage() {
                     disabled={isProcessing || rewardDecisionPending}
                   />
                 </label>
-                <p className="mt-2 text-sm font-semibold text-[var(--ps-muted)]">
-                  Use this only if the scanner/camera cannot read the Wallet QR.
-                </p>
                 <div className="mt-3 grid gap-2">
                   <button type="submit" disabled={isProcessing || rewardDecisionPending} className="ps-button-secondary w-full bg-white disabled:cursor-not-allowed disabled:opacity-60">
                     Submit scan
@@ -2675,13 +2503,27 @@ function ScannerKioskPage() {
               </form>
             ) : null}
           </section>
-        </footer>
+        </section>
+        <aside className="ps-scanner-activity" aria-label="Recent activity">
+          {recentActivity.length > 1 && <button type="button" className="ps-scanner-history-toggle" aria-expanded={isHistoryExpanded} aria-controls="scanner-recent-history" onClick={() => setIsHistoryExpanded(value => !value)}>{isHistoryExpanded ? "Hide earlier transactions" : `Earlier transactions (${recentActivity.length - 1})`}<span aria-hidden="true">{isHistoryExpanded ? "−" : "+"}</span></button>}
+          <div className="ps-scanner-activity-list" id="scanner-recent-history" hidden={!isHistoryExpanded}>
+            {isHistoryExpanded && recentActivity.slice(1, 5).map((item, index) => renderActivity(item, index + 1))}
+          </div>
+          {!recentActivity.length && <p className="ps-scanner-history-empty">{activityLoadStatus === "loading" ? "Loading activity…" : activityLoadStatus === "loaded" ? "No transactions yet." : ""}</p>}
+          {activityLoadStatus === "error" && <div className="ps-scanner-inline-error" role="status"><p>Recent activity couldn’t refresh. {recentActivity.length ? "Showing the last available activity." : "Scan results still appear above."}</p><button type="button" onClick={loadRecentActivity}>Retry activity</button></div>}
+        </aside>
+        </div>
       </div>
     </main>
   );
 }
 
 export default function App() {
+  return <AsyncContent><AppRoutes /></AsyncContent>;
+}
+
+function AppRoutes() {
+  useEffect(() => installCounterHandoffListener(window), []);
   const [pathname, setPathname] = useState(window.location.pathname);
   useEffect(() => {
     const handlePopState = () => setPathname(window.location.pathname);
@@ -2693,6 +2535,9 @@ export default function App() {
     setPathname(window.location.pathname);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
+
+  if (pathname.replace(/\/$/, "") === "/assisted") return <Suspense fallback={<BrandedState title="Opening your prepared café…" />}><AssistedOwner /></Suspense>;
+  if (pathname === "/get-started" || pathname.startsWith("/get-started/") || pathname.startsWith("/onboarding/")) return <Suspense fallback={<BrandedState title="Opening your PocketStamp…" />}><OnboardingApp pathname={pathname} /></Suspense>;
 
   if (pathname === "/pricing" || pathname === "/pricing/") return <PricingPage />;
 
@@ -2721,7 +2566,7 @@ export default function App() {
   }
 
   if (pathname === "/download" || pathname === "/download/") {
-    return <ScannerDownloadPage />;
+    return <RetiredDownloadRedirect />;
   }
 
   if (isMerchantSetupPath(pathname)) {
@@ -2743,16 +2588,9 @@ export default function App() {
     const merchantPage = resolveMerchantManagementPage(pathname);
     if (!merchantPage) {
       return (
-        <main className="flex min-h-screen items-center justify-center bg-[#fbfaf7] px-6 text-slate-950">
-          <div className="max-w-md rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-            <p className="text-sm font-semibold uppercase text-[#2f6df6]">PocketStamp Merchant</p>
-            <h1 className="mt-3 text-3xl font-semibold">Page not found</h1>
-            <p className="mt-3 leading-7 text-slate-600">This merchant page does not exist.</p>
-            <a href="/merchant" className="mt-6 inline-flex rounded-full bg-[#143d3b] px-5 py-3 font-semibold text-white">
-              Return to Overview
-            </a>
-          </div>
-        </main>
+        <BrandedState kind="error" title="Page not found" action={<a href="/merchant" className="ps-button-primary mt-6">Return to Overview</a>}>
+          This merchant page does not exist.
+        </BrandedState>
       );
     }
     return (

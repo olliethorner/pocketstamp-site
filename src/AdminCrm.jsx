@@ -160,7 +160,7 @@ export function CrmCafesPage({ accessToken, Shell, adminContext, onLogout, onNav
         <p className="ps-eyebrow">Sales Workspace</p>
         <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-3xl font-semibold">Cafés</h1>
+            <h1 className="text-3xl font-semibold">Businesses</h1>
             <p className="mt-2 text-slate-500">
               Prospects and PocketStamp merchants in one sales view.
             </p>
@@ -174,7 +174,7 @@ export function CrmCafesPage({ accessToken, Shell, adminContext, onLogout, onNav
           </div>
         </section>
         <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <input className="ps-input lg:max-w-sm" aria-label="Search cafés" placeholder="Search café, contact, email, phone or location" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className="ps-input lg:max-w-sm" aria-label="Search businesses" placeholder="Search business, contact, email, phone or location" value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="mt-5 flex flex-wrap gap-2">
           {[
             ["all", "All"],
@@ -208,7 +208,7 @@ export function CrmCafesPage({ accessToken, Shell, adminContext, onLogout, onNav
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="bg-[#fbfaf7] text-xs uppercase text-slate-500">
               <tr>
-                {[["Café","name"],["Location","location"],["Primary contact","contact"],["Stage","stage"],["Last contact","last_contact_at"],["Next follow-up","next_follow_up_at"],["PocketStamp",null],["Assigned to",null]].map(([label,key]) => <th className={`px-3 py-2 ${["PocketStamp","Assigned to"].includes(label)?"hidden lg:table-cell":""}`} key={label}>{key?<button className="font-bold uppercase" onClick={()=>setSort(`${key}:${sort===`${key}:asc`?'desc':'asc'}`)}>{label}{sort.startsWith(`${key}:`)?sort.endsWith("asc")?" ↑":" ↓":""}</button>:label}</th>)}
+                {[["Business","name"],["Location","location"],["Primary contact","contact"],["Stage","stage"],["Last contact","last_contact_at"],["Next follow-up","next_follow_up_at"],["PocketStamp",null],["Assigned to",null]].map(([label,key]) => <th className={`px-3 py-2 ${["PocketStamp","Assigned to"].includes(label)?"hidden lg:table-cell":""}`} key={label}>{key?<button className="font-bold uppercase" onClick={()=>setSort(`${key}:${sort===`${key}:asc`?'desc':'asc'}`)}>{label}{sort.startsWith(`${key}:`)?sort.endsWith("asc")?" ↑":" ↓":""}</button>:label}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -409,7 +409,7 @@ export function CrmAccountPage({
       onNavigate={onNavigate}
     >
       <section className="ps-flow-card">
-        {refreshing ? <p className="mb-3 text-sm text-slate-500" role="status">Refreshing café details…</p> : null}
+        {refreshing ? <p className="mb-3 text-sm text-slate-500" role="status">Refreshing business details…</p> : null}
         <p className="ps-eyebrow">Sales</p>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>

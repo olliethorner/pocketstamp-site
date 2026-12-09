@@ -1,4 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { productionBuildGuard } from './release/production-build.mjs'
+import process from 'node:process'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -83,11 +86,45 @@ function demoCreateMiddleware() {
   }
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), demoCreateMiddleware()],
+export default defineConfig(({ command, mode }) => {
+  const root = fileURLToPath(new URL('.', import.meta.url));
+  const releaseGuard = productionBuildGuard({ command, mode, root, resolved: loadEnv(mode, root, 'VITE_') });
+  return {
+  worker: { format: 'es' },
+  plugins: [react(), tailwindcss(), demoCreateMiddleware(), releaseGuard].filter(Boolean),
+  // WebKit can retain failed modulepreload entries across document reloads
+  // (WebKit 270357). Native imports remain split and CSS is still preloaded;
+  // avoiding JS module preloads lets the existing Reload page recovery retry.
+  build: { modulePreload: false },
   server: {
     proxy: {
-      '/api/merchant/scanner': API_BASE_URL,
+      // Customer-card tests must never fall back to production Join/pass handlers.
+      '^/join/(?!pocket-stamp-demo(?:[/?]|$))[^/?]+(?:/(?:success|google-save-link|verify))?(?:[?]|$)': {
+        target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1',
+        changeOrigin: true,
+      },
+      '^/pass/[^/?]+(?:[?]|$)': {
+        target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1',
+        changeOrigin: true,
+      },
+      '/legal/us': { target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : API_BASE_URL, changeOrigin: true },
+      '^/api/merchant/(?:activation|counter-devices)(?:/|$)': { target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1', changeOrigin: true },
+      '/api/merchant/customer-setup': { target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1', changeOrigin: true },
+      '/api/merchant/scanner': /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : API_BASE_URL,
+      '^/api/(?:auth/(?:login|me|refresh|logout)$|merchant/(?:dashboard/summary|activity|customers|reminders/summary|campaigns)(?:[?]|$))': {
+        target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1',
+        changeOrigin: true,
+      },
+      // Controlled development only: fail closed unless an explicit loopback backend is supplied.
+      '^/api/onboarding/(?:drafts(?:/|$)|purchases/(?:current|[a-fA-F0-9-]{36}(?:/(?:checkout|payment|introductory-offer(?:/accept)?|provisioning(?:/(?:assets|activation))?))?)/?$)': {
+        target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1',
+        changeOrigin: true,
+      },
+      '^/legal/merchant-agreements/[a-zA-Z0-9_-]+\\.(pdf|html|txt)$': {
+        target: /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(process.env.ONBOARDING_TEST_BACKEND || '') ? process.env.ONBOARDING_TEST_BACKEND : 'http://127.0.0.1:1',
+        changeOrigin: true,
+      },
     },
   },
+  };
 })
