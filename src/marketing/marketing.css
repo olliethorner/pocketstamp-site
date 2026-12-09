@@ -1922,7 +1922,13 @@
     padding-top: 28px;
   }
   .mk-hero .mk-eyebrow-pill {
-    display: none;
+    max-width: 100%;
+    margin: 0 0 18px;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .mk-hero .mk-eyebrow-pill > span {
+    flex-shrink: 0;
   }
   .mk-eyebrow-pill {
     font-size: 9px;
