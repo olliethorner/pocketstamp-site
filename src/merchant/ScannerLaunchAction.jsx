@@ -1,92 +1,105 @@
-import { useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
+import { useEffect, useRef, useState } from "react";
 
-export default function ScannerLaunchAction({ devices = [], isLoading, error, onLaunch, onNativeSetup }) {
+const APK_PATH = "/downloads/PocketStamp-Scanner-v1.1.1.apk";
+
+export default function ScannerLaunchAction({ devices = [], counterDevices = null, isLoading, error, onLaunch, onNativeSetup, nativeOnly = false }) {
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [nativeSetup, setNativeSetup] = useState(null);
   const [nativeBusy, setNativeBusy] = useState(false);
-  const selectedId = devices.some((device) => device.id === selectedDeviceId)
-    ? selectedDeviceId
-    : devices.length === 1
-      ? devices[0].id
-      : "";
+  const [confirmed, setConfirmed] = useState(false);
+  const [copyState, setCopyState] = useState("");
+  const [setupError, setSetupError] = useState("");
+  const [expired, setExpired] = useState(false);
+  const requestLock = useRef(false);
+  const knownDevices = devices.filter(device => !nativeOnly || counterDevices?.some(counter => counter.id === device.id)).map(device => ({ ...device, ...counterDevices?.find(counter => counter.id === device.id) }));
+  // Evidence comes from purpose-bound server records, never the device's name,
+  // stamp mode or absence of a recent heartbeat. Unclassified legacy records stay explicit.
+  const hardwareDevices = knownDevices.filter(device => device.kind !== "software" && device.status !== "inactive" && device.mode === "auto_stamp");
+  const options = nativeOnly ? hardwareDevices : knownDevices;
+  const selectedId = options.some(device => device.id === selectedDeviceId) ? selectedDeviceId : options.length === 1 ? options[0].id : "";
+  const selectedHardware = hardwareDevices.find(device => device.id === selectedId);
 
-  if (isLoading) {
-    return <p className="text-sm text-[var(--ps-muted)]">Checking Scanner Mode…</p>;
-  }
-  if (!devices.length) {
-    return (
-      <div className="rounded-xl border border-[var(--ps-border)] bg-white/60 px-4 py-3">
-        <p className="text-sm font-semibold text-[var(--ps-espresso)]">Scanner Mode isn’t set up yet.</p>
-        {error ? <p className="mt-1 text-xs leading-5 text-[var(--ps-muted)]">Refresh to check again.</p> : null}
-      </div>
-    );
+  useEffect(() => {
+    if (!nativeSetup) return;
+    const timer = window.setTimeout(() => setExpired(true), Math.max(0, Date.parse(nativeSetup.expiresAt) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [nativeSetup]);
+
+  function chooseDevice(value) {
+    setSelectedDeviceId(value);
+    setConfirmed(false);
+    setNativeSetup(null);
+    setCopyState("");
+    setSetupError("");
   }
 
-  return (
-    <div className="space-y-2">
-      {devices.length > 1 ? (
-        <label className="block text-xs font-semibold text-[var(--ps-muted)]">
-          Choose a scanner
-          <select
-            value={selectedId}
-            onChange={(event) => setSelectedDeviceId(event.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[var(--ps-border)] bg-white px-3 py-2.5 text-sm text-[var(--ps-espresso)]"
-          >
-            <option value="">Select a device</option>
-            {devices.map((device) => (
-              <option key={device.id} value={device.id}>
-                {device.deviceName}{device.locationName ? ` · ${device.locationName}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <p className="text-xs text-[var(--ps-muted)]">
-          {devices[0].deviceName}{devices[0].locationName ? ` · ${devices[0].locationName}` : ""}
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={!selectedId}
-        onClick={() => onLaunch(selectedId)}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[rgba(47,109,246,0.24)] bg-[var(--ps-blue-soft)] px-4 py-2 text-sm font-semibold text-[#1f54cc] transition-colors hover:border-[rgba(47,109,246,0.36)] hover:bg-[#dce8ff] active:bg-[#cfdeff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ps-blue)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Open Scanner Mode
-      </button>
-      <button
-        type="button"
-        disabled={!selectedId || nativeBusy || devices.find((device) => device.id === selectedId)?.mode !== "auto_stamp"}
-        onClick={async () => {
-          setNativeBusy(true);
-          setNativeSetup(null);
-          try {
-            setNativeSetup(await onNativeSetup(selectedId));
-          } catch {
-            setNativeSetup(null);
-          } finally {
-            setNativeBusy(false);
-          }
-        }}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[var(--ps-border)] bg-white px-4 py-2 text-sm font-semibold text-[var(--ps-espresso)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {nativeBusy ? "Creating setup…" : "Set up Android scanner"}
-      </button>
-      {nativeSetup?.setupPayload ? (
-        <div className="rounded-xl border border-[var(--ps-border)] bg-white p-4 text-center">
-          <p className="text-sm font-semibold">Android scanner setup</p>
-          <p className="mt-1 text-xs text-[var(--ps-muted)]">Expires in five minutes and can only be used once.</p>
-          <div className="mx-auto mt-3 inline-block rounded-lg bg-white p-2">
-            <QRCodeSVG value={nativeSetup.setupPayload} size={200} level="M" />
-          </div>
-          <details className="mt-3 text-left">
-            <summary className="cursor-pointer text-xs font-semibold">Manual setup credential</summary>
-            <code className="mt-2 block break-all rounded-lg bg-[var(--ps-blue-soft)] p-2 text-xs">{nativeSetup.setupCredential}</code>
-          </details>
-          <button type="button" onClick={() => setNativeSetup(null)} className="mt-3 text-xs font-semibold text-[var(--ps-muted)]">Close setup</button>
-        </div>
-      ) : null}
-      {error && devices.length ? <p className="text-xs font-semibold text-red-700">{error}</p> : null}
-    </div>
-  );
+  async function createSetup() {
+    if (requestLock.current || !selectedHardware || !confirmed) return;
+    requestLock.current = true;
+    setNativeBusy(true);
+    setNativeSetup(null);
+    setCopyState("");
+    setSetupError("");
+    setExpired(false);
+    try {
+      const result = await onNativeSetup(selectedId);
+      if (!/^pslaunch_[A-Za-z0-9_-]{43}$/.test(result?.setupCredential || "") || !Number.isFinite(Date.parse(result?.expiresAt)) || Date.parse(result.expiresAt) <= Date.now()) throw new Error("Setup unavailable");
+      setNativeSetup({ setupCredential: result.setupCredential, expiresAt: result.expiresAt, deviceId: selectedId });
+    } catch {
+      setSetupError("We couldn’t create the hardware setup code. Your current setup is unchanged. Please try again.");
+    } finally {
+      requestLock.current = false;
+      setNativeBusy(false);
+    }
+  }
+
+  const hardware = <div className="md-hardware-setup space-y-4">
+    <p className="text-sm text-[var(--ps-muted)]">Use PocketStamp’s Android app with compatible dedicated scanner hardware. This is optional and isn’t included with the software subscription.</p>
+    <ol className="list-decimal space-y-3 pl-5 text-sm leading-6 text-[var(--ps-muted)]">
+      <li><strong className="text-[var(--ps-espresso)]">Install the official Android app.</strong> Open this dashboard on the Android tablet, then download PocketStamp Scanner.
+        <a className="md-button mt-2" href={APK_PATH} download="PocketStamp-Scanner-v1.1.1.apk">Download Android app · v1.1.1</a>
+      </li>
+      <li><strong className="text-[var(--ps-espresso)]">Connect the supported scanner.</strong> Connect the Zebra DS9308 by USB OTG and allow the Android USB access request. Contact PocketStamp to confirm compatibility before using other hardware.</li>
+      <li><strong className="text-[var(--ps-espresso)]">Copy a temporary setup code.</strong> Open the installed app, paste it into <strong>Setup code</strong>, then choose <strong>Set up scanner</strong>. You don’t need to enter any account or business details.</li>
+      <li><strong className="text-[var(--ps-espresso)]">Confirm Scanner ready.</strong> Staff then reopen the installed PocketStamp Scanner app each day. They don’t need your dashboard login. Sign out of the owner dashboard on that tablet before handing it to staff.</li>
+    </ol>
+    {!hardwareDevices.length ? <p className="md-quiet-notice">No dedicated hardware setup is available for this business yet. <a href="mailto:support@getpocketstamp.com">Contact PocketStamp for hardware setup</a>. You can use Software Scanner straight away.</p> : <>
+      {nativeOnly && hardwareDevices.length > 1 && <label className="block text-sm font-semibold text-[var(--ps-muted)]">Choose a hardware counter
+        <select className="ps-input mt-2" value={selectedId} disabled={nativeBusy} onChange={event => chooseDevice(event.target.value)}>
+          <option value="">Choose a counter</option>
+          {hardwareDevices.map(device => <option key={device.id} value={device.id}>{device.deviceName}{device.locationName ? ` · ${device.locationName}` : ""}</option>)}
+        </select>
+      </label>}
+      {selectedHardware && <div className="rounded-xl border border-[var(--ps-border)] bg-white p-4 space-y-2">
+        <p className="text-sm font-semibold text-[var(--ps-espresso)]">{selectedHardware.deviceName}{selectedHardware.locationName ? ` · ${selectedHardware.locationName}` : ""}</p>
+        <p className="text-xs text-[var(--ps-muted)]">{selectedHardware.kind === "hardware" ? "Dedicated hardware" : selectedHardware.kind === "mixed" ? "Dedicated hardware and Software Scanner" : "Existing scanner · setup type not recorded"}</p>
+        <p className="text-sm leading-6 text-[var(--ps-muted)]">Using the new code replaces any Android app setup already using this counter. Only continue for the tablet you intend to set up.</p>
+        <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6"><input className="mt-1" type="checkbox" checked={confirmed} disabled={nativeBusy} onChange={event => setConfirmed(event.target.checked)} />I’m setting up this hardware counter and understand that its previous Android setup will stop working.</label>
+        <button className="md-button" type="button" disabled={nativeBusy || !confirmed} onClick={createSetup}>{nativeBusy ? "Creating setup code…" : "Create setup code"}</button>
+      </div>}
+      {nativeSetup?.deviceId === selectedId && <div className="rounded-xl border border-[var(--ps-border)] bg-white p-4 space-y-3" aria-label="Hardware setup code">
+        {expired ? <p role="status">This setup code has expired. Create a new code to continue.</p> : <>
+          <p className="text-sm leading-6">Single use. Expires in five minutes. Copy it on the Android tablet, then paste it into the installed app’s Setup code field. Don’t share it with anyone else.</p>
+          <button className="md-button" type="button" onClick={async () => {
+            try { if (Date.parse(nativeSetup.expiresAt) <= Date.now()) { setExpired(true); return; } await navigator.clipboard.writeText(nativeSetup.setupCredential); setCopyState("copied"); }
+            catch { setCopyState("failed"); }
+          }}>{copyState === "copied" ? "Setup code copied" : "Copy setup code"}</button>
+          <p className="text-sm text-[var(--ps-muted)]" role="status">{copyState === "copied" ? "Open the PocketStamp Scanner Android app and paste the code." : copyState === "failed" ? "Copy isn’t available here. Select and copy the temporary code below." : ""}</p>
+          {copyState === "failed" && <label className="block text-sm">Temporary setup code<input readOnly className="ps-input mt-2" value={nativeSetup.setupCredential} onFocus={event => event.target.select()} /></label>}
+        </>}
+        <button type="button" className="md-text-button min-h-11" onClick={() => { setNativeSetup(null); setCopyState(""); }}>Close setup code</button>
+      </div>}
+    </>}
+    {(setupError || error) && <p role="alert" className="text-sm font-semibold text-red-700">{setupError || error}</p>}
+  </div>;
+
+  if (isLoading || (nativeOnly && counterDevices === null)) return <p role="status" className="text-sm text-[var(--ps-muted)]">Checking counter setup…</p>;
+  if (nativeOnly) return hardware;
+  return <div className="md-scanner-action space-y-2">
+    {!options.length ? <p>Software Scanner isn’t set up yet.</p> : <>
+      {options.length > 1 ? <label className="block text-sm">Choose a scanner<select className="ps-input mt-2" value={selectedId} onChange={event => chooseDevice(event.target.value)}><option value="">Select a device</option>{options.map(device => <option key={device.id} value={device.id}>{device.deviceName}{device.locationName ? ` · ${device.locationName}` : ""}</option>)}</select></label> : <p>{options[0].deviceName}{options[0].locationName ? ` · ${options[0].locationName}` : ""}</p>}
+      <button className="md-button" type="button" disabled={!selectedId} onClick={() => onLaunch(selectedId)}>Open PocketStamp Scanner</button>
+    </>}
+    <details className="md-optional-hardware"><summary>Dedicated counter hardware · Optional</summary>{hardware}</details>
+  </div>;
 }

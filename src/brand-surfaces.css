@@ -1,0 +1,99 @@
+/* Supporting surfaces use the current marketing/dashboard palette. Opt-in only:
+   no overrides on the approved homepage, onboarding or merchant dashboard. */
+.ps-brand-surface {
+  --ps-espresso: #14213d;
+  --ps-ink: #14213d;
+  --ps-muted: #5d6b82;
+  --ps-blue: #2f6df6;
+  --ps-blue-soft: #e8f0ff;
+  --ps-cream: #f6f8fc;
+  --ps-cream-2: #f6f8fc;
+  --ps-border: #dfe6f0;
+  --ps-card: #fff;
+  --ps-shadow: 0 22px 48px -24px rgb(20 33 61 / 18%), 0 2px 5px rgb(20 33 61 / 3%);
+  --mk-ink: #14213d;
+  --mk-blue: #2f6df6;
+  color: var(--ps-espresso);
+  background: var(--ps-cream);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.ps-brand-surface :where(button, input, select, textarea) { font-family: inherit; }
+.ps-brand-surface :where(a, button, input, textarea, select, summary):focus-visible { outline: 3px solid var(--ps-blue); outline-offset: 3px; }
+.ps-brand-surface :where(button, summary) { cursor: pointer; }
+.ps-brand-surface button:disabled { cursor: not-allowed; }
+.ps-brand-surface h1, .ps-brand-surface h2 { letter-spacing: -.035em; }
+.ps-brand-surface .ps-flow-card { background: #fff; border-radius: 24px; }
+.ps-brand-surface .ps-button-primary, .ps-brand-surface .ps-button-secondary { border-radius: 12px; font-weight: 600; box-shadow: none; }
+.ps-brand-surface .ps-button-secondary { background: #fff; }
+.ps-brand-surface .ps-input { border-radius: 12px; }
+.ps-auth { min-height: 100dvh; padding-block: 64px; display: grid; align-items: center; }
+.ps-auth-width { width: 100%; margin-inline: auto; }
+.ps-auth-card { padding: 36px; border: 1px solid var(--ps-border); border-radius: 24px; background: #fff; box-shadow: var(--ps-shadow); }
+.ps-auth .mk-brand { font-size: 23px; text-decoration: none; }
+.ps-auth-brand > p { color: var(--ps-muted); font-size: 12px; margin-top: 12px; }
+.ps-auth h1 { color: var(--ps-espresso); font-size: 30px; font-weight: 650; line-height: 1.18; }
+.ps-auth :where(.text-slate-600, .text-slate-500) { color: var(--ps-muted); }
+.ps-auth :where(.text-slate-700, .text-slate-950) { color: var(--ps-espresso); }
+.ps-auth input { border-color: var(--ps-border); border-radius: 12px; font-size: 16px; }
+.ps-auth input:focus { border-color: var(--ps-blue); box-shadow: 0 0 0 4px rgb(47 109 246 / 12%); }
+.ps-auth [class*="text-[#16856f]"] { color: var(--ps-blue); }
+.ps-auth input:focus-visible { outline: none; }
+.ps-auth .ps-admin-entry > .ps-eyebrow { margin-top: 32px; }
+.ps-system-state { margin-top: 32px; }
+.ps-system-state .md-state { padding: 24px 20px; }
+.ps-system-state .md-state h3 { font-size: 18px; line-height: 1.35; }
+.ps-brand-surface.ps-dashboard > header { background: #fff; }
+.ps-brand-surface.ps-scanner-kiosk .ps-scanner-header { background: rgb(255 255 255 / 94%); }
+.ps-brand-surface .ps-flow-glow { display: none; }
+.ps-brand-surface .ps-consent-section { border-color: var(--ps-border); background: var(--ps-cream); border-radius: 12px; }
+.ps-brand-surface .ps-consent-helper, .ps-brand-surface .ps-consent-option { color: var(--ps-muted); }
+.ps-brand-surface .ps-legal-modal { background: #fff; border-color: var(--ps-border); border-radius: 24px; color: var(--ps-espresso); }
+.ps-brand-surface .ps-legal-modal :where(h2,h3) { color: var(--ps-espresso); }
+.ps-brand-surface .ps-legal-modal :where(p,li) { color: var(--ps-muted); }
+.ps-brand-surface .ps-legal-close { background: var(--ps-cream); color: var(--ps-espresso); border-color: var(--ps-border); }
+.ps-brand-surface .ps-legal-footer { background: var(--ps-cream); }
+.ps-brand-surface .ps-legal-done { background: var(--ps-blue); color: #fff; }
+
+/* Marketing support pages share Navigation, Footer and the existing mk tokens. */
+.ps-public-page { min-height: 100dvh; }
+.ps-public-page .ps-public-content { padding-block: clamp(48px, 6vw, 88px); }
+.ps-public-page .ps-display { color: var(--mk-ink); letter-spacing: -.04em; }
+.ps-public-page .ps-contact-intro { max-width: 760px; }
+.ps-public-page h1.ps-display { font-size: clamp(36px, 4.5vw, 60px); font-weight: 650; line-height: 1.08; margin-top: 16px; }
+.ps-public-page .ps-contact-intro > p:not(.ps-eyebrow) { color: var(--mk-muted); font-size: 18px; line-height: 1.7; margin-top: 24px; }
+.ps-public-page .ps-contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 48px; }
+.ps-public-page .ps-contact-card { min-width: 0; background: #fff; border: 1px solid var(--mk-line); border-radius: var(--mk-radius); box-shadow: var(--mk-shadow); padding: 32px; }
+.ps-public-page .ps-contact-card h2, .ps-public-page .ps-contact-links h2 { font-size: 24px; font-weight: 650; line-height: 1.3; }
+.ps-public-page .ps-contact-card p { color: var(--mk-muted); margin-top: 16px; line-height: 1.7; }
+.ps-public-page .ps-contact-card a { display: inline-block; color: var(--mk-blue); font-weight: 600; margin-top: 24px; overflow-wrap: anywhere; }
+.ps-public-page .ps-contact-card .ps-contact-note { font-size: 13px; margin-top: 20px; }
+.ps-public-page .ps-contact-links { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--mk-line); }
+.ps-public-page .ps-contact-links > div { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 20px; }
+.ps-public-page .ps-contact-links a { color: var(--mk-blue); font-weight: 600; }
+.ps-public-page .ps-contact-card a:hover, .ps-public-page .ps-contact-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ps-public-page .ps-public-legal { max-width: 840px; }
+.ps-public-page .ps-public-legal-version { color: var(--mk-muted); font-size: 13px; overflow-wrap: anywhere; margin-top: 24px; }
+.ps-public-page .ps-public-legal-sections { margin-top: 40px; }
+.ps-public-page .ps-public-legal-sections section + section { margin-top: 32px; }
+.ps-public-page .ps-public-legal-sections h2 { font-size: 22px; font-weight: 650; margin-bottom: 12px; }
+.ps-public-page .ps-public-legal-sections :where(p,li) { color: var(--mk-muted); line-height: 1.85; }
+.ps-public-page .ps-public-legal-sections ul { list-style: disc; padding-left: 24px; margin-top: 12px; }
+.ps-public-page .ps-download-panel { width: min(680px, calc(100% - 40px)); margin: 64px auto; padding: 40px; background: #fff; border: 1px solid var(--mk-line); border-radius: var(--mk-radius); box-shadow: var(--mk-shadow); }
+.ps-public-page .ps-download-panel h1 { font-size: clamp(32px, 4vw, 48px); }
+.ps-public-page .ps-download-panel p { margin-top: 20px; color: var(--mk-muted); }
+.ps-public-page .ps-download-icon { color: var(--mk-blue); background: var(--mk-blue-light); box-shadow: none; border-radius: 14px; }
+.ps-public-page .ps-download-button { background: var(--mk-blue); color: #fff; border-radius: 12px; box-shadow: none; font-weight: 600; white-space: normal; }
+.ps-public-page .ps-download-back { color: var(--mk-blue); }
+@media (max-width: 640px) {
+  .ps-auth { padding-block: 32px; }
+  .ps-auth-card { padding: 28px 24px; }
+  .ps-auth h1 { font-size: 28px; }
+  .ps-public-page .ps-contact-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 32px; }
+  .ps-public-page .ps-contact-card { padding: 24px; }
+  .ps-public-page .ps-download-panel { padding: 28px 24px; margin-block: 32px; }
+}
+
+.ps-scanner-kiosk .ps-scanner-brand { width: 3.5rem; height: 3.5rem; border-radius: 14px; font-size: 30px; }
+@media (min-width: 900px) { .ps-scanner-kiosk .ps-scanner-brand { width: 2.75rem; height: 2.75rem; border-radius: 13px; font-size: 25px; } }

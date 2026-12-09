@@ -7,7 +7,7 @@ import {
 import AuthShell, { MerchantAuthBrand } from "./AuthShell.jsx";
 import PasswordField from "./PasswordField.jsx";
 
-export default function MerchantLogin({ onLogin, tokenStorageKey }) {
+export default function MerchantLogin({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,10 +28,12 @@ export default function MerchantLogin({ onLogin, tokenStorageKey }) {
         );
       }
 
-      localStorage.setItem(tokenStorageKey, JSON.stringify(session));
       onLogin(session, normalizeMerchantContext(payload));
-    } catch {
-      setError("We couldn’t sign you in. Check your email and password and try again.");
+    } catch (failure) {
+      setError(failure.status === 401 ? "We couldn’t sign you in. Check your email and password and try again."
+        : failure.code === "verified_identity_required" ? "Verify your email, then sign in again. You can continue your saved setup at Get started."
+        : failure.status === 403 ? "Your account has no active Dashboard access. Continue your saved setup at Get started or contact support."
+        : "Sign in is temporarily unavailable. Your saved setup is safe. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -60,11 +62,11 @@ export default function MerchantLogin({ onLogin, tokenStorageKey }) {
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
                 required
-                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-[#16856f] focus:ring-4 focus:ring-[#16856f]/10"
+                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-[#2f6df6] focus:ring-4 focus:ring-[#2f6df6]/10"
               />
             </label>
 
-            <div><PasswordField id="merchant-password" label="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" describedBy={error ? "merchant-login-error" : undefined} /><a href="/merchant/forgot-password" className="mt-3 inline-block text-sm font-semibold text-[#16856f] underline-offset-4 hover:underline">Forgot password?</a></div>
+            <div><PasswordField id="merchant-password" label="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" describedBy={error ? "merchant-login-error" : undefined} /><a href="/merchant/forgot-password" className="mt-3 inline-block text-sm font-semibold text-[#2f6df6] underline-offset-4 hover:underline">Forgot password?</a></div>
 
             {error ? (
               <div id="merchant-login-error" role="alert" className="flex gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-700">
@@ -78,11 +80,13 @@ export default function MerchantLogin({ onLogin, tokenStorageKey }) {
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143d3b] px-5 py-3 font-semibold text-white transition hover:bg-[#0f302f] disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2f6df6] px-5 py-3 font-semibold text-white transition hover:bg-[#255ddd] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isLoading ? "Signing in..." : "Sign in"}
             </button>
           </form>
+          <p className="mt-6 text-sm text-slate-600">Already paid or still setting up? Sign in above to view your saved status. Don’t pay again.</p>
+          <a className="mt-3 inline-block font-semibold text-[#2f6df6]" href="/get-started">Continue your saved setup</a>
     </AuthShell>
   );
 }

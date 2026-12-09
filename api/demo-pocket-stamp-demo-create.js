@@ -67,6 +67,9 @@ async function readBody(request) {
 }
 
 export default async function handler(request, response) {
+  if (process.env.POCKETSTAMP_PUBLIC_PREVIEW === "true") {
+    return response.status(503).json({ error: "Wallet issuance is unavailable in the PocketStamp preview." });
+  }
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
     response.status(405).json({ error: "Method not allowed" });

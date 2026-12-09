@@ -1,0 +1,82 @@
+.mk-retention-story { max-width: 1080px; margin: 44px auto 0; }
+.mk-retention-story-context { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 0 5px 18px; color: var(--mk-muted); font-size: 12px; }
+.mk-retention-story-context > span:first-child { display: flex; align-items: center; gap: 8px; color: var(--mk-ink); font-weight: 550; }
+.mk-retention-story-context svg { color: var(--mk-blue); }
+.mk-retention-story-context > span:last-child { font-size: 11px; }
+.mk-retention-story-layout { display: grid; grid-template-columns: 330px minmax(0,1fr); gap: 44px; align-items: center; }
+.mk-retention-story-timeline { display: grid; gap: 7px; }
+.mk-retention-story-timeline button { display: grid; grid-template-columns: 28px minmax(0,1fr) 16px; align-items: center; gap: 14px; width: 100%; padding: 21px 18px; text-align: left; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--mk-ink); cursor: pointer; transition: background .45s, border-color .45s, box-shadow .45s; }
+.mk-retention-story-timeline button:hover { background: #ffffff99; }
+.mk-retention-story-timeline button.is-active { background: #fff; border-color: #dce5f2; box-shadow: 0 7px 18px -10px #243b6c33; }
+.mk-retention-story-timeline button:focus-visible { outline: 2px solid var(--mk-blue); outline-offset: 3px; }
+.mk-retention-story-number { font-size: 12px; font-weight: 550; color: #4c5f7b; font-variant-numeric: tabular-nums; }
+.mk-retention-story-timeline .is-active .mk-retention-story-number, .mk-retention-story-timeline .is-active > svg { color: var(--mk-blue); }
+.mk-retention-story-timeline button strong { display: block; font-size: 16px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+.mk-retention-story-timeline button small { display: block; margin-top: 6px; color: var(--mk-muted); font-size: 11px; line-height: 1.5; }
+.mk-retention-story-timeline button > svg { color: #99a6b9; }
+.mk-retention-story-timeline-note { padding: 15px 18px 0; max-width: 295px; color: var(--mk-muted); font-size: 11px; line-height: 1.7; }
+.mk-retention-story-stage { position: relative; min-width: 0; height: 730px; border: 1px solid #dfe6f0; border-radius: 26px; background: linear-gradient(145deg,#fff,#f5f7ff); box-shadow: var(--mk-shadow); overflow: hidden; }
+.mk-retention-story-cause { position: absolute; top: 26px; left: 27px; right: 22px; display: flex; gap: 12px; align-items: center; }
+.mk-retention-story-cause-icon { display: grid; place-items: center; flex: 0 0 39px; height: 39px; border: 1px solid #e2e8f5; border-radius: 12px; color: var(--mk-blue); background: #fff; }
+.mk-retention-story-cause h3 { font-size: 17px; letter-spacing: -.025em; font-weight: 600; line-height: 1.3; }
+.mk-retention-story-cause p { margin-top: 5px; color: var(--mk-muted); font-size: 11px; line-height: 1.55; }
+.mk-retention-story-time { position: absolute; top: 99px; left: 29px; right: 25px; display: flex; gap: 6px; align-items: center; font-size: 10px; color: var(--mk-muted); opacity: 0; transform: translateY(4px); transition: opacity .5s, transform .5s; }
+.mk-retention-story-time.is-visible { opacity: 1; transform: none; }
+.mk-retention-story-time small { margin-left: auto; font-size: 9px; color: #7b879b; }
+.mk-retention-story .mk-retention-story-phone { position: absolute; top: 146px; left: 50%; transform: translateX(-50%); width: min(310px,calc(100% - 36px)); height: 532px; min-height: 0; padding: 63px 12px 32px; overflow: hidden; isolation: isolate; }
+.mk-retention-story-phone::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; opacity: 0; transition: opacity .6s; }
+.mk-retention-story-phone.is-awake::before { opacity: .18; }
+.mk-retention-story-phone .mk-lock-date { font-size: 13px; padding-bottom: 32px; }
+.mk-retention-story-phone .mk-lock-date strong { font-size: 76px; line-height: 1.2; font-variant-numeric: tabular-nums; font-weight: 450; letter-spacing: -4px; }
+.mk-retention-story-notification { position: relative; width: 100%; padding: 16px; border: 1px solid #e6edf6; border-radius: 18px; background: #f5f8fc; box-shadow: 0 8px 24px -12px #263b6655; opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .65s, transform .65s cubic-bezier(.2,.7,.2,1), visibility 0s .65s; }
+.mk-retention-story-stage.has-notification .mk-retention-story-notification { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.mk-retention-story-notification-head { display: flex; gap: 8px; align-items: center; }
+.mk-retention-story-notification-logo { display: grid; place-items: center; width: 25px; height: 25px; color: #233c82; background: #fff9ed; border: 1px solid #e5e6e5; border-radius: 7px; font-family: Georgia,serif; font-style: italic; font-size: 21px; line-height: 1; }
+.mk-retention-story-notification-head strong { font-size: 12px; font-weight: 600; letter-spacing: -.02em; }
+.mk-retention-story-notification-head > span:last-child { margin-left: auto; color: #8691a3; font-size: 9px; }
+.mk-retention-story-notification > p { margin-top: 10px; font-size: 15px; line-height: 1.6; color: var(--mk-ink); }
+.mk-retention-story-state-note { position: absolute; bottom: 20px; left: 25px; right: 25px; text-align: center; color: var(--mk-muted); font-size: 10px; line-height: 1.6; }
+.mk-retention-story-footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 3px 0; }
+.mk-retention-story-footer > span { display: flex; align-items: center; gap: 7px; color: var(--mk-muted); font-size: 11px; }
+.mk-retention-story figcaption { margin-top: 11px; color: var(--mk-muted); font-size: 11px; line-height: 1.7; max-width: 850px; }
+.mk-retention-story.is-fading .mk-retention-story-stage > * { opacity: 0; transition: opacity .6s; }
+@media (max-width: 1100px) { .mk-retention-story-layout { grid-template-columns: 300px minmax(0,1fr); gap: 30px; } }
+@media (max-width: 959px) {
+  .mk-retention-story-layout { grid-template-columns: 240px minmax(0,1fr); gap: 24px; }
+  .mk-retention-story-timeline button { padding: 18px 11px; gap: 8px; grid-template-columns: 24px minmax(0,1fr) 12px; }
+  .mk-retention-story-timeline button strong { font-size: 14px; }
+  .mk-retention-story-cause { left: 21px; right: 18px; }
+  .mk-retention-story-cause h3 { font-size: 16px; }
+  .mk-retention-story-time { left: 23px; right: 21px; }
+  .mk-retention-story-time small { font-size: 8px; }
+}
+@media (max-width: 699px) {
+  .mk-retention-story { margin-top: 31px; }
+  .mk-retention-story-context { gap: 10px; padding-bottom: 16px; font-size: 11px; }
+  .mk-retention-story-context > span:last-child { font-size: 9px; }
+  .mk-retention-story-layout { display: flex; flex-direction: column; gap: 21px; }
+  .mk-retention-story-timeline { width: 100%; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 7px; }
+  .mk-retention-story-timeline button { grid-column: span 2; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 5px; padding: 12px 5px; border-color: #e4e9f2; border-radius: 12px; min-height: 69px; }
+  .mk-retention-story-timeline button:nth-child(n+4) { grid-column: span 3; }
+  .mk-retention-story-timeline button strong { font-size: 11px; white-space: nowrap; }
+  .mk-retention-story-number { font-size: 9px; }
+  .mk-retention-story-timeline button small, .mk-retention-story-timeline button > svg, .mk-retention-story-timeline-note { display: none; }
+  .mk-retention-story-stage { width: 100%; height: 675px; border-radius: 22px; }
+  .mk-retention-story-cause { top: 22px; left: 20px; right: 16px; gap: 10px; }
+  .mk-retention-story-cause h3 { font-size: 16px; }
+  .mk-retention-story-cause p { font-size: 10px; }
+  .mk-retention-story-cause-icon { flex-basis: 34px; height: 34px; border-radius: 10px; }
+  .mk-retention-story .mk-retention-story-phone { width: 280px; max-width: calc(100% - 32px); height: 492px; top: 142px; padding: 59px 10px 30px; }
+  .mk-retention-story-phone .mk-lock-date { font-size: 12px; }
+  .mk-retention-story-phone .mk-lock-date strong { font-size: 70px; }
+  .mk-retention-story-time { left: 21px; right: 19px; font-size: 9px; }
+  .mk-retention-story-time small { font-size: 8px; }
+  .mk-retention-story-notification { padding: 15px; }
+  .mk-retention-story-notification > p { font-size: 14px; }
+  .mk-retention-story-state-note { left: 16px; right: 16px; font-size: 9px; }
+  .mk-retention-story-footer > span { font-size: 10px; line-height: 1.6; max-width: 270px; }
+  .mk-retention-story figcaption { font-size: 10px; }
+  .mk-retention-story.is-reduced .mk-retention-story-timeline button { min-height: 96px; }
+  .mk-retention-story.is-reduced .mk-retention-story-timeline button small { display: block; font-size: 9px; line-height: 1.45; font-weight: 400; margin-top: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { .mk-retention-story *, .mk-retention-story *::before { transition: none !important; animation: none !important; } }

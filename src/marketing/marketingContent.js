@@ -1,28 +1,27 @@
 import { SALES_EMAIL } from "../contactEmails.js";
 
-export const demoHref = `mailto:${SALES_EMAIL}?subject=PocketStamp demo enquiry`;
-export const pilotHref = `mailto:${SALES_EMAIL}?subject=PocketStamp café pilot`;
-export const demoJoinUrl = "/join/pocket-stamp-demo";
-export const demoJoinAbsoluteUrl =
-  "https://getpocketstamp.com/join/pocket-stamp-demo";
+export const salesHref = `mailto:${SALES_EMAIL}?subject=PocketStamp enquiry`;
+// Building a card is anonymous; account and purchase gates remain in onboarding.
+export const signupCta = { href: "/get-started", label: "Get started" };
+export const pilotHref = `mailto:${SALES_EMAIL}?subject=PocketStamp business pilot`;
 
 // Existing homepage content; birthday availability follows MerchantMarketing.
 export const reminders = [
-  ["Halfway", "You’re halfway to your free coffee."],
-  ["Almost there", "Only one coffee away from your free one."],
-  ["Reward ready", "Your free coffee is ready."],
-  ["Birthday", "Happy Birthday! Enjoy a free coffee on us today."],
-  ["Win-back", "A gentle nudge when a regular has not visited in a while."],
+  ["Halfway", "You’re halfway to your reward."],
+  ["Almost there", "Only one stamp away from your reward."],
+  ["Reward ready", "Your reward is ready."],
+  ["Birthday", "Happy Birthday! Today’s reward: Free coffee"],
+  ["Win-back", "We miss you — pop back in soon."],
 ];
 
 export const setupSteps = [
   [
     "Make it yours",
-    "Send your logo, colours and reward. We build your Wallet card and join page.",
+    "Add your logo, choose your colours and set a reward. Preview your card before creating an account.",
   ],
   [
-    "Get your café ready",
-    "You get your dashboard, Join QR and scanner setup. We get your team ready to use it.",
+    "Get your business ready",
+    "Your dashboard, Join QR and printable assets are prepared after purchase. Software Scanner is included: use a phone, tablet or computer you already have.",
   ],
   [
     "Welcome them back",
@@ -32,9 +31,10 @@ export const setupSteps = [
 
 // Answers sourced from the existing homepage and the current merchant UI.
 export const faqs = [
+  ["Which businesses is PocketStamp for?", "Independent cafés, smoothie and juice bars, dessert shops and takeaways where customers return to a physical counter. Choose a reward you can honour and explain which purchases earn stamps. Staff scan the Wallet card separately from payment; delivery orders and POS purchases are not imported."],
   [
     "Do customers need to download an app?",
-    "No customer app is required. Customers scan your café’s Join QR and save their branded loyalty card to Apple Wallet or Google Wallet.",
+    "No separate loyalty app is required. Customers scan your Join QR, enter their name and email, verify with an email code, and save their branded card to Apple Wallet or Google Wallet.",
   ],
   [
     "How do customers collect stamps?",
@@ -42,7 +42,7 @@ export const faqs = [
   ],
   [
     "Can I keep my existing till?",
-    "PocketStamp Scanner is designed to run alongside compatible Android POS tablets. We’ll confirm compatibility as part of setup. If your setup isn’t compatible, PocketStamp can also be deployed with a dedicated scanner setup.",
+    "Yes. Your till stays unchanged. Software Scanner is included with PocketStamp: use a phone, tablet or computer you already have, with its camera in a supported browser.",
   ],
   [
     "What reminders can PocketStamp send?",
@@ -54,6 +54,6 @@ export const faqs = [
   ],
   [
     "What does getting started involve?",
-    "We’ll configure PocketStamp with your café, install the scanner and get your team ready to use it. Both offers include all software features. Choose software only or a supplied counter hardware setup.",
+    "Start building your business’s card without an account. Save your setup, verify your email and choose a subscription. Your dashboard, Join QR and assets are prepared automatically.",
   ],
 ];

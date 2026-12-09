@@ -1,0 +1,10 @@
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import {readBuildInput,configurationFor,requiredKeys} from './production-build.mjs';
+const root=fileURLToPath(new URL('..',import.meta.url));
+if(process.argv.includes('--contract'))process.env.POCKETSTAMP_CONTRACT_BUILD='true';
+const input=readBuildInput(root),configuration=configurationFor(root,input);
+for(const key of requiredKeys)if(process.env[key]!==undefined&&process.env[key]!==configuration[key])throw new Error(`Production build value conflicts: ${key}`);
+const result=spawnSync(process.execPath,[path.join(root,'node_modules/vite/bin/vite.js'),'build'],{cwd:root,env:{...process.env,...configuration},stdio:'inherit'});
+if(result.error)throw result.error;process.exitCode=result.status??1;

@@ -9,8 +9,7 @@ import {
   ArrowUpRight,
   Bell,
 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
-import { demoJoinAbsoluteUrl, reminders } from "./marketingContent.js";
+import { reminders } from "./marketingContent.js";
 
 export function WalletCard({ priority = false }) {
   return (
@@ -56,7 +55,7 @@ export function HeroWalletVisual() {
   return (
     <figure
       className="mk-hero-product"
-      aria-label="PocketStamp café loyalty card in Apple Wallet"
+      aria-label="PocketStamp business loyalty card in Apple Wallet"
     >
       <div className="mk-hero-atmosphere" aria-hidden="true" />
       <div className="mk-hero-side mk-hero-side-left">
@@ -67,7 +66,7 @@ export function HeroWalletVisual() {
           A quick scan.
           <br />A reason to return.
         </strong>
-        <span>Your café’s Join QR</span>
+        <span>Your business’s Join QR</span>
         <svg viewBox="0 0 120 60" className="mk-hand-arrow" aria-hidden="true">
           <path d="M5 8C22 43 73 52 111 29m-17-2 18 1-6 17" />
         </svg>
@@ -77,7 +76,7 @@ export function HeroWalletVisual() {
         <span className="mk-status-dot" />
         <span>Always on hand</span>
         <strong>
-          Your café.
+          Your business.
           <br />
           Their Wallet.
         </strong>
@@ -100,21 +99,16 @@ export function JoinVisual() {
     <div className="mk-join-visual">
       <div className="mk-join-qr">
         <span className="mk-eyebrow">Your next coffee starts here</span>
-        <QRCodeSVG
-          value={demoJoinAbsoluteUrl}
-          size={132}
-          marginSize={1}
-          title="Scan to open the PocketStamp Apple Wallet demo join page"
-        />
+        <QrCode size={132} strokeWidth={1} aria-label="Illustration of a customer join QR" role="img" />
         <strong>Scan. Join. Enjoy.</strong>
-        <span>PocketStamp demo QR</span>
+        <span>Example join QR</span>
       </div>
       <div className="mk-join-preview">
         <div className="mk-browser-bar">
           <span />
           <span />
           <span />
-          <p>Join your café</p>
+          <p>Join your business</p>
         </div>
         <div className="mk-join-preview-body">
           <span className="mk-mini-brand">P</span>
@@ -172,7 +166,7 @@ export function Journey() {
           <div>
             <h3>Join in seconds</h3>
             <p>
-              Customers scan your café’s Join QR. A simple signup starts the
+              Customers scan your business’s Join QR. A simple signup starts the
               flow.
             </p>
           </div>
@@ -228,7 +222,7 @@ export function Journey() {
 
 export function WalletNotification({
   message,
-  title = "Your café",
+  title = "Your business",
   campaign = false,
 }) {
   return (

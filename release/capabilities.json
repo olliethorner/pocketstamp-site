@@ -1,0 +1,65 @@
+[
+  {
+    "id": "overview",
+    "label": "Overview",
+    "route": "/merchant",
+    "heading": "Overview",
+    "scope": "Owner; reporting summary and history"
+  },
+  {
+    "id": "customers",
+    "label": "Customers",
+    "route": "/merchant/customers",
+    "heading": "Customers",
+    "scope": "Owner; search and empty-state report"
+  },
+  {
+    "id": "activity",
+    "label": "Activity",
+    "route": "/merchant/activity",
+    "heading": "Activity",
+    "scope": "Owner; retained reporting events"
+  },
+  {
+    "id": "marketing",
+    "label": "Marketing",
+    "route": "/merchant/marketing",
+    "heading": "Marketing",
+    "scope": "Owner; campaign composer, history and automatic reminder details; location permissions respected"
+  },
+  {
+    "id": "launch-kit",
+    "label": "Launch Kit",
+    "route": "/merchant/get-customers",
+    "heading": "Your Launch Kit",
+    "scope": "Owner; join link, existing poster action, Wallet brand preview; setup varies by merchant"
+  },
+  {
+    "id": "poster-studio",
+    "label": "Poster Studio",
+    "route": "/merchant/poster-studio",
+    "heading": "Poster Studio",
+    "scope": "Owner, active matching programme projection; all industries; both templates and formats"
+  },
+  {
+    "id": "counter",
+    "label": "Counter setup",
+    "route": "/merchant/counter",
+    "heading": "Set up your counter",
+    "scope": "Owner; locations, device list and scanner setup entry"
+  },
+  {
+    "id": "loyalty-settings",
+    "label": "Loyalty settings",
+    "route": "/merchant/loyalty-settings",
+    "heading": "Loyalty settings",
+    "scope": "Owner; four industries, saved birthday on/off, seven calendar days, earned stamp preservation, issued expiry and original legacy benefit; no writes"
+  },
+  {
+    "id": "account",
+    "label": "Account & Security",
+    "route": "/merchant/account",
+    "heading": "Account",
+    "scope": "Account and password form; owner subscription pricing and cancellation confirmation, no submission"
+  }
+]

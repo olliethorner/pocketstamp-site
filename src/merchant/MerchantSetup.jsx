@@ -111,7 +111,7 @@ export default function MerchantSetup({ tokenStorageKey }) {
             <h1 className="text-3xl font-semibold text-slate-950">Set up your merchant account</h1>
             <p className="mt-3 leading-7 text-slate-600">
               {invite
-                ? `Create a password for ${invite.merchantName || "your café"} and open your dashboard.`
+                ? `Create a password for ${invite.merchantName || "your business"} and open your dashboard.`
                 : "Create your merchant dashboard login."}
             </p>
           </div>
@@ -119,7 +119,7 @@ export default function MerchantSetup({ tokenStorageKey }) {
           {isLoading ? (
             <div role="status" className="mt-8 rounded-2xl bg-[#f8fafc] p-4 text-sm font-semibold text-slate-600">Checking setup link…</div>
           ) : error && !invite ? (
-            <div><div role="alert" className="mt-8 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700 ring-1 ring-red-100">{error}</div><div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold"><a href="/merchant" className="text-[#16856f]">Sign in</a><a href="/merchant/forgot-password" className="text-[#16856f]">Forgot password?</a></div></div>
+            <div><div role="alert" className="mt-8 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700 ring-1 ring-red-100">{error}</div><div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold"><a href="/merchant" className="text-[#2f6df6]">Sign in</a><a href="/merchant/forgot-password" className="text-[#2f6df6]">Forgot password?</a></div></div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <label className="block">
@@ -128,17 +128,17 @@ export default function MerchantSetup({ tokenStorageKey }) {
               </label>
               <label className="block">
                 <span className="text-sm font-semibold text-slate-700">Name</span>
-                <input type="text" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-[#16856f] focus:ring-4 focus:ring-[#16856f]/10" />
+                <input type="text" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-[#2f6df6] focus:ring-4 focus:ring-[#2f6df6]/10" />
               </label>
               <div><PasswordField id="setup-password" label="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} describedBy="setup-password-guidance setup-error" /><p id="setup-password-guidance" className="mt-2 text-sm text-slate-500">Use at least 8 characters.</p></div>
               <PasswordField id="setup-confirm-password" label="Confirm password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} describedBy="setup-error" />
               {error ? <div id="setup-error" role="alert" className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700 ring-1 ring-red-100">{error}</div> : null}
-              {existingAccount ? <div className="space-y-3 text-sm font-semibold"><button type="button" onClick={handleExistingAccountAccept} disabled={isSubmitting || !password} className="w-full rounded-xl border border-[#143d3b] px-5 py-3 text-[#143d3b]">Sign in with this password and accept</button><div className="flex gap-4"><a href="/merchant" className="text-[#16856f]">Sign in</a><a href="/merchant/forgot-password" className="text-[#16856f]">Forgot password?</a></div></div> : null}
-              <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[#143d3b] px-5 py-3 font-semibold text-white transition hover:bg-[#0f2f2d] disabled:cursor-not-allowed disabled:opacity-70">
+              {existingAccount ? <div className="space-y-3 text-sm font-semibold"><button type="button" onClick={handleExistingAccountAccept} disabled={isSubmitting || !password} className="w-full rounded-xl border border-[#2f6df6] px-5 py-3 text-[#2f6df6]">Sign in with this password and accept</button><div className="flex gap-4"><a href="/merchant" className="text-[#2f6df6]">Sign in</a><a href="/merchant/forgot-password" className="text-[#2f6df6]">Forgot password?</a></div></div> : null}
+              <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[#2f6df6] px-5 py-3 font-semibold text-white transition hover:bg-[#255ddd] disabled:cursor-not-allowed disabled:opacity-70">
                 {isSubmitting ? "Setting up..." : "Create account"}
               </button>
               <p className="text-sm leading-6 text-slate-500">
-                Already set up? <a href="/merchant" className="font-semibold text-[#16856f]">Sign in</a>
+                Already set up? <a href="/merchant" className="font-semibold text-[#2f6df6]">Sign in</a>
               </p>
             </form>
           )}

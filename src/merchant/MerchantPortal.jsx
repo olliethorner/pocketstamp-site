@@ -1,198 +1,145 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import BrandedState from "../BrandedState.jsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import MerchantLogin from "./MerchantLogin.jsx";
+import PaidMerchantStatus from "./PaidMerchantStatus.jsx";
+import { createMerchantSessionManager, readStoredMerchantSession } from "./sessionManager.js";
 import {
-  fetchMerchantMe,
-  logoutMerchant,
-  refreshMerchantSession,
-  isMerchantAuthenticationError,
-  resetMerchantAuthenticationFailure,
-  setMerchantAuthenticationFailureHandler,
+  fetchMerchantMe, logoutMerchant, refreshMerchantSession, isMerchantAuthenticationError,
+  resetMerchantAuthenticationFailure, setMerchantAuthenticationFailureHandler, setMerchantSessionAuthority,
 } from "./api/merchantApi.js";
-import {
-  resolveMerchantManagementPage,
-  resolveSafeMerchantReturnTo,
-} from "./merchantRoutes.js";
+import { resolveMerchantManagementPage, resolveSafeMerchantReturnTo } from "./merchantRoutes.js";
 import { normalizeMerchantContext } from "./utils/merchantData.js";
+import { clearOnboardingHandoff, createOnboardingMerchantSession, hasOnboardingHandoff, readOnboardingHandoff } from "./onboardingHandoff.js";
+import { getSharedOnboardingAuth } from "../onboarding/sharedOnboardingAuth.js";
 
-export default function MerchantPortal({
-  DashboardComponent,
-  tokenStorageKey,
-  page,
-}) {
-  const readSession = useCallback(() => {
-    try {
-      const value = JSON.parse(localStorage.getItem(tokenStorageKey));
-      return value?.accessToken ? value : null;
-    } catch { return null; }
-  }, [tokenStorageKey]);
-  const [session, setSession] = useState(readSession);
-  const accessToken = session?.accessToken || null;
-  const [merchantContext, setMerchantContext] = useState(null);
-  const [authState, setAuthState] = useState(() =>
-    readSession() ? "checking" : "unauthenticated",
-  );
-  const [authError, setAuthError] = useState("");
-  const [activePage, setActivePage] = useState(
-    () => resolveSafeMerchantReturnTo(
-      window.location.href,
-      window.location.origin,
-    ).page || page,
-  );
-  const hasHandledAuthenticationFailureRef = useRef(false);
+export default function MerchantPortal({ DashboardComponent, tokenStorageKey, page }) {
+  const [fromOnboarding, setFromOnboarding] = useState(() => new URLSearchParams(window.location.search).get("from") === "onboarding" || hasOnboardingHandoff(sessionStorage));
+  const [handoff, setHandoff] = useState(() => readOnboardingHandoff(sessionStorage));
+  const [session, setSession] = useState(() => {
+    if (fromOnboarding || handoff) return null;
+    return readStoredMerchantSession(localStorage, tokenStorageKey);
+  });
+  const [access, setAccess] = useState(null), [authError, setAuthError] = useState("");
+  const [authState, setAuthState] = useState(session?.accessToken || handoff ? "checking" : "unauthenticated");
+  const [activePage, setActivePage] = useState(() => resolveSafeMerchantReturnTo(window.location.href, window.location.origin).page || page);
+  const changed = useCallback(next => {
+    setSession(next); setAccess(null); setAuthError("");
+    setAuthState(next?.accessToken ? "checking" : "unauthenticated");
+    resetMerchantAuthenticationFailure();
+  }, []);
+  const storedManager = useMemo(() => createMerchantSessionManager({ storage: localStorage, key: tokenStorageKey,
+    refresh: refreshMerchantSession, locks: navigator.locks, changed }), [tokenStorageKey, changed]);
+  const manager = useMemo(() => handoff ? createOnboardingMerchantSession({ auth: getSharedOnboardingAuth(), handoff,
+    storage: sessionStorage, locks: navigator.locks, changed: next => {
+      if (!next) {
+        // Preserve tab isolation on reload even if storage becomes unavailable.
+        window.history.replaceState(null, "", "/merchant?from=onboarding"); setFromOnboarding(true);
+      }
+      changed(next);
+    } }) : storedManager, [handoff, storedManager, changed]);
+  const clear = useCallback(() => manager.clear(), [manager]);
 
-  const clearMerchantSession = useCallback(() => {
-    if (hasHandledAuthenticationFailureRef.current) return;
-    hasHandledAuthenticationFailureRef.current = true;
-    localStorage.removeItem(tokenStorageKey);
-    setSession(null);
-    setMerchantContext(null);
-    setAuthError("");
-    setAuthState("unauthenticated");
-  }, [tokenStorageKey]);
-
-  const applySession = useCallback((nextSession) => {
-    localStorage.setItem(tokenStorageKey, JSON.stringify(nextSession));
-    setSession(nextSession);
-  }, [tokenStorageKey]);
+  useEffect(() => setMerchantAuthenticationFailureHandler(clear), [clear]);
+  useEffect(() => setMerchantSessionAuthority(manager), [manager]);
+  useEffect(() => {
+    if (manager.source !== "onboarding") return undefined;
+    let active = true;
+    void manager.start().catch(error => {
+      if (!active) return;
+      if (isMerchantAuthenticationError(error)) manager.clear();
+      else { setAuthError("We couldn’t reconnect your session yet. Your setup is saved."); setAuthState("error"); }
+    });
+    return () => { active = false; manager.dispose(); };
+  }, [manager]);
+  useEffect(() => {
+    function storageChanged(event) { if (!fromOnboarding && !handoff && (event.key === tokenStorageKey || event.key === null)) changed(manager.read()); }
+    window.addEventListener("storage", storageChanged);
+    return () => window.removeEventListener("storage", storageChanged);
+  }, [tokenStorageKey, manager, changed, fromOnboarding, handoff]);
 
   useEffect(() => {
-    if (!session?.refreshToken) return undefined;
-    const delay = Math.max(0, (session.expiresAt || 0) - Date.now() - 60000);
-    const timer = window.setTimeout(async () => {
-      try {
-        const payload = await refreshMerchantSession(session.refreshToken);
-        const next = payload?.session;
-        if (!next?.accessToken || !next?.refreshToken) throw new Error("Invalid refreshed session");
-        applySession({ accessToken: next.accessToken, refreshToken: next.refreshToken, expiresAt: Date.now() + Number(next.expiresIn || 3600) * 1000 });
-        setMerchantContext(normalizeMerchantContext(payload));
-      } catch { clearMerchantSession(); }
-    }, delay);
-    return () => window.clearTimeout(timer);
-  }, [session, applySession, clearMerchantSession]);
-
-  useEffect(
-    () => setMerchantAuthenticationFailureHandler(clearMerchantSession),
-    [clearMerchantSession],
-  );
-
-  useEffect(() => {
-    let isMounted = true;
-
-    async function validateSession() {
-      if (!accessToken || authState !== "checking") return;
-
-      try {
-        let tokenToValidate = accessToken;
-        if (session?.refreshToken && session.expiresAt < Date.now() + 60000) {
-          const refreshed = await refreshMerchantSession(session.refreshToken);
-          const next = refreshed?.session;
-          if (!next?.accessToken || !next?.refreshToken) throw new Error("Invalid refreshed session");
-          const nextSession = { accessToken: next.accessToken, refreshToken: next.refreshToken, expiresAt: Date.now() + Number(next.expiresIn || 3600) * 1000 };
-          tokenToValidate = nextSession.accessToken;
-          applySession(nextSession);
-        }
-        const payload = await fetchMerchantMe(tokenToValidate);
-        if (isMounted) {
-          resetMerchantAuthenticationFailure();
-          hasHandledAuthenticationFailureRef.current = false;
-          setMerchantContext(normalizeMerchantContext(payload));
-          setAuthError("");
-          setAuthState("authenticated");
-        }
-      } catch (sessionError) {
-        if (!isMounted) return;
-        if (isMerchantAuthenticationError(sessionError)) {
-          clearMerchantSession();
-        } else {
-          setMerchantContext(null);
-          setAuthError("We couldn’t load your dashboard right now.");
-          setAuthState("error");
-        }
+    if (!session?.accessToken || (fromOnboarding && !handoff)) return undefined;
+    let cancelled = false, retryTimer;
+    const expiration = Number.isFinite(session.expiresAt) ? session.expiresAt : 0;
+    // Even if renewal is offline, unmount all privileged views at expiry.
+    const expiryTimer = setTimeout(() => {
+      if (manager.isCurrent(session.accessToken)) {
+        setAccess(null); setAuthError("Your session needs to reconnect. Your saved setup is safe."); setAuthState("error");
+      }
+    }, Math.max(0, expiration - Date.now()));
+    async function renew(attempt = 0) {
+      try { await manager.renew(session); }
+      catch (error) {
+        if (cancelled || !manager.isCurrent(session.accessToken) || isMerchantAuthenticationError(error)) return;
+        setAuthError("Session renewal is temporarily unavailable. We’ll try again; you do not need to pay again.");
+        if (attempt < 5) retryTimer = setTimeout(() => { void renew(attempt + 1); }, [5000, 15000, 30000, 60000, 60000][attempt]);
       }
     }
-
-    validateSession();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [accessToken, authState, session, applySession, clearMerchantSession]);
+    if (session.refreshToken || session.refreshManaged) retryTimer = setTimeout(() => { void renew(); }, Math.max(0, expiration - Date.now() - 60000));
+    return () => { cancelled = true; clearTimeout(retryTimer); clearTimeout(expiryTimer); };
+  }, [session, manager, fromOnboarding, handoff]);
 
   useEffect(() => {
-    function handlePopState() {
-      const nextPage = resolveMerchantManagementPage(window.location.pathname);
-      if (nextPage) setActivePage(nextPage);
+    if (!session?.accessToken || authState !== "checking") return undefined;
+    let active = true;
+    async function validate() {
+      try {
+        const current = (session.refreshToken || session.refreshManaged) && (!Number.isFinite(session.expiresAt) || session.expiresAt < Date.now() + 60000)
+          ? await manager.renew(session) : session;
+        const token = await manager.token(current.accessToken);
+        const payload = await fetchMerchantMe(token);
+        if (!active || !manager.isCurrent(token)) return;
+        if (!payload?.merchantContext && !payload?.onboardingContext?.purchaseId) throw new Error("Invalid login access");
+        if (manager.validateAccess) await manager.validateAccess(payload, token);
+        if (!active || !manager.isCurrent(token)) return;
+        if (fromOnboarding && handoff) { window.history.replaceState(null, "", "/merchant"); setFromOnboarding(false); }
+        setAccess(payload); setAuthError(""); setAuthState("authenticated"); resetMerchantAuthenticationFailure();
+      } catch (error) {
+        if (!active) return;
+        if (isMerchantAuthenticationError(error)) { if (manager.isCurrent(session.accessToken)) manager.clear(); }
+        else { setAccess(null); setAuthError("We couldn’t load your account right now. Your saved setup is safe."); setAuthState("error"); }
+      }
     }
+    void validate();
+    return () => { active = false; };
+  }, [session, authState, manager, fromOnboarding, handoff]);
 
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+  useEffect(() => {
+    const handle = () => { const next = resolveMerchantManagementPage(window.location.pathname); if (next) setActivePage(next); };
+    window.addEventListener("popstate", handle); return () => window.removeEventListener("popstate", handle);
   }, []);
-
   function handleLogin(nextSession) {
-    hasHandledAuthenticationFailureRef.current = false;
-    resetMerchantAuthenticationFailure();
-    applySession(nextSession);
-    setMerchantContext(null);
-    setAuthError("");
-    setAuthState("checking");
+    if (handoff) { manager.clear(); setHandoff(null); }
+    clearOnboardingHandoff(sessionStorage);
+    // An explicit new sign-in supersedes the old tab fence only after the SDK
+    // manager has been cleared, whose callback intentionally restores it.
+    if (fromOnboarding || handoff) window.history.replaceState(null, "", "/merchant");
+    setFromOnboarding(false);
+    storedManager.save(nextSession);
   }
-
-  async function handleLogout() {
-    hasHandledAuthenticationFailureRef.current = false;
-    if (accessToken) await logoutMerchant(accessToken).catch(() => {});
-    clearMerchantSession();
+  function handleLogout() {
+    if (manager.source === "onboarding") { void manager.logout().catch(() => {}); return; }
+    const token = manager.read()?.accessToken;
+    manager.clear(); // Fence an in-flight refresh before waiting on the provider.
+    if (token) void logoutMerchant(token).catch(() => {});
   }
-
-  function handleNavigate(href, nextPage) {
-    window.history.pushState({}, "", href);
-    setActivePage(nextPage);
+  function checkAccess() {
+    setAuthError(""); setAuthState("checking");
+    if (!session?.accessToken && manager.source === "onboarding") {
+      void manager.start().catch(error => {
+        if (isMerchantAuthenticationError(error)) manager.clear();
+        else { setAuthError("We couldn’t reconnect your session yet. Your setup is saved."); setAuthState("error"); }
+      });
+    }
   }
-
-  function handleRetryAuthentication() {
-    setAuthError("");
-    setAuthState("checking");
-  }
-
-  if (authState === "checking") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#fbfaf7] px-6 text-slate-600">
-        <div role="status" className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-sm ring-1 ring-slate-200">
-          Checking merchant session...
-        </div>
-      </main>
-    );
-  }
-
-  if (authState === "error") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#fbfaf7] px-6 text-slate-950">
-        <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-          <h1 className="text-2xl font-semibold">Dashboard temporarily unavailable</h1>
-          <p className="mt-3 leading-7 text-slate-600">{authError}</p>
-          <button className="ps-button-primary mt-6" type="button" onClick={handleRetryAuthentication}>
-            Retry
-          </button>
-        </div>
-      </main>
-    );
-  }
-
-  if (authState === "unauthenticated" || !session || !merchantContext) {
-    return (
-      <MerchantLogin
-        onLogin={handleLogin}
-        tokenStorageKey={tokenStorageKey}
-      />
-    );
-  }
-
-  return (
-    <DashboardComponent
-      accessToken={accessToken}
-      merchantContext={merchantContext}
-      onLogout={handleLogout}
-      onNavigate={handleNavigate}
-      page={activePage}
-    />
-  );
+  if (authState === "checking") return <BrandedState title="Checking merchant session..." />;
+  if (authState === "error") return <BrandedState kind="error" title="Account temporarily unavailable" action={<>
+    <button className="ps-button-primary mt-6" onClick={checkAccess}>Retry</button>
+    <button className="ml-4 underline" onClick={handleLogout}>Sign out</button>
+  </>}>{authError}</BrandedState>;
+  if (authState === "unauthenticated" || !session || !access) return <MerchantLogin onLogin={handleLogin} tokenStorageKey={tokenStorageKey} />;
+  if (access.onboardingContext) return <PaidMerchantStatus purchaseId={access.onboardingContext.purchaseId} sessionManager={manager} onLogout={handleLogout} onCheckAccess={checkAccess} />;
+  return <>{authError && <p role="status">{authError}</p>}<DashboardComponent accessToken={session.accessToken}
+    merchantContext={normalizeMerchantContext(access)} onLogout={handleLogout}
+    onNavigate={(href, next) => { window.history.pushState({}, "", href); setActivePage(next); }} page={activePage} /></>;
 }

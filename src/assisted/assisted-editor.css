@@ -1,0 +1,47 @@
+/* Admin chrome is scoped to named elements. Shared previews keep public styles. */
+.assisted-admin{padding:28px;border:1px solid var(--ob-line);border-radius:24px;min-height:0}
+.assisted-admin .assisted-introduction{max-width:760px;margin-bottom:24px}
+.assisted-admin .assisted-introduction>p:last-child{margin-top:16px}
+.assisted-admin .assisted-workspace{grid-template-columns:200px minmax(0,1fr);gap:24px;margin-top:28px}
+.assisted-admin .assisted-editor{min-width:0}
+.assisted-admin .assisted-list{align-self:start;padding:18px;background:var(--ob-tint);border:1px solid var(--ob-line);border-radius:16px}
+.assisted-admin .assisted-list h2{font-size:17px;margin-bottom:12px}
+.assisted-admin .assisted-list>button{display:flex;flex-direction:column;text-align:left;width:100%;gap:5px;padding:12px;margin-top:10px;background:white;border:1px solid var(--ob-line);border-radius:10px;overflow-wrap:anywhere}
+.assisted-admin .assisted-list>button[aria-current=true]{border-color:var(--ob-blue);background:#eef4ff}
+.assisted-admin .assisted-list span{font-size:12px;color:var(--ob-muted)}
+.assisted-admin .assisted-check{display:flex;gap:8px;align-items:center;font-size:13px;margin:12px 0}
+.assisted-admin .assisted-actions>button,.assisted-admin .assisted-invite button,.assisted-admin .assisted-status>button,.assisted-admin>.assisted-error button{background:white;border:1px solid var(--ob-line);border-radius:10px;padding:10px 14px;font-weight:600;min-height:44px}
+.assisted-admin .assisted-save-actions{top:8px;z-index:3;margin:20px 0;box-shadow:0 4px 18px #14213d0a}
+.assisted-admin .assisted-save-actions button[type=submit]{background:var(--ob-blue);color:white;border-color:var(--ob-blue)}
+.assisted-admin .assisted-status{margin-bottom:12px;overflow-wrap:anywhere}
+.assisted-admin .assisted-status>p{font-size:13px;margin-top:5px}
+.assisted-admin .assisted-notice,.assisted-admin .assisted-error{margin:12px 0}
+.assisted-admin .ob-progress{padding:0;margin:28px 0;max-width:none}
+.assisted-admin .ob-progress ol{width:100%;gap:12px}
+.assisted-admin .ob-progress-caption{display:none}
+.assisted-admin .ob-progress button{font-size:12px}
+.assisted-admin .ob-title-block{margin:32px 0}
+.assisted-admin .assisted-step-fields{padding:0;margin:0;min-width:0}
+.assisted-admin .ob-editor-grid{gap:32px}
+.assisted-admin .ob-preview-stage{padding-left:16px;padding-right:16px}
+.assisted-admin .assisted-slug-field{max-width:650px;margin-top:24px}
+.assisted-admin .assisted-coordinate-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.assisted-admin .assisted-review-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-bottom:36px}
+.assisted-admin .assisted-review-summary>section{padding:22px;border:1px solid var(--ob-line);border-radius:16px;overflow-wrap:anywhere}
+.assisted-admin .assisted-review-summary p{margin:10px 0}
+.assisted-admin .assisted-invite>p{margin:12px 0}
+.assisted-admin .assisted-invite label{display:block;font-weight:600;margin:16px 0 8px}
+.assisted-admin .assisted-invite input{display:block;width:100%;min-width:0;padding:13px 15px;border:1px solid var(--ob-line);border-radius:10px;margin:8px 0 16px;background:white}
+.assisted-admin .assisted-invite [aria-invalid=true]{border-color:#b63228}
+.assisted-admin .assisted-field-error{color:#8f281f}
+.assisted-admin .assisted-actions>button:disabled,
+.assisted-admin .assisted-invite button:disabled,
+.assisted-admin .assisted-status>button:disabled{
+  background:#e8edf5;
+  color:#5d6b82;
+  border-color:var(--ob-line);
+  box-shadow:none;
+  cursor:not-allowed;
+}
+@media(max-width:1100px){.assisted-admin .assisted-workspace{grid-template-columns:1fr}.assisted-admin .assisted-list{max-height:230px;overflow:auto}.assisted-admin .assisted-list>button{max-width:100%}}
+@media(max-width:700px){.assisted-admin{padding:16px;border-radius:16px}.assisted-admin .ob-progress button{flex-direction:column;font-size:10px;gap:4px}.assisted-admin .ob-progress ol{gap:5px}.assisted-admin .ob-editor-grid{grid-template-columns:1fr}.assisted-admin .ob-preview-stage{padding-left:16px;padding-right:16px}.assisted-admin .assisted-review-summary,.assisted-admin .assisted-coordinate-fields{grid-template-columns:1fr}.assisted-admin .assisted-save-actions{position:static}.assisted-admin .assisted-save-actions button{flex:1 1 160px}.assisted-admin h1{font-size:29px}}

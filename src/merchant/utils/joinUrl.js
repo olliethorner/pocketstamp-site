@@ -1,4 +1,5 @@
-export const PUBLIC_POCKETSTAMP_URL = "https://getpocketstamp.com";
+import { PUBLIC_LAUNCH_PREVIEW } from "../../publicLaunchPreview.js";
+export const PUBLIC_POCKETSTAMP_URL = PUBLIC_LAUNCH_PREVIEW ? globalThis.location?.origin : "https://getpocketstamp.com";
 
 export function buildMerchantJoinUrl(merchantSlug) {
   if (typeof merchantSlug !== "string" || !merchantSlug.trim()) return "";

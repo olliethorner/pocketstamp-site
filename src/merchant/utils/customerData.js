@@ -1,21 +1,22 @@
+import { marketFor } from "../../markets/market.js";
 function pickFirst(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
 }
 
 export const CUSTOMER_PAGE_SIZE = 10;
 
-export function formatCustomerDate(timestamp) {
+export function formatCustomerDate(timestamp, { timezone, country } = {}) {
   if (!timestamp) return "Not recorded";
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "Not recorded";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  return new Intl.DateTimeFormat(marketFor(country)?.locale, { ...(timezone ? { timeZone: timezone } : {}), dateStyle: "medium" }).format(date);
 }
 
-export function formatCustomerShortDate(timestamp) {
+export function formatCustomerShortDate(timestamp, { timezone, country } = {}) {
   if (!timestamp) return "No activity yet";
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "No activity yet";
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
+  return new Intl.DateTimeFormat(marketFor(country)?.locale, { ...(timezone ? { timeZone: timezone } : {}), month: "short", day: "numeric" }).format(date);
 }
 
 export function formatCustomerBirthday(customer) {
@@ -97,13 +98,13 @@ export function getVisibleCustomers(customers, status) {
   return status === "scanned_today" ? customers.filter((customer) => customerWasScannedToday(customer)) : customers;
 }
 
-export function getCustomerDetailFields(customer, birthdayRewardsEnabled = false) {
+export function getCustomerDetailFields(customer, birthdayRewardsEnabled = false, operating = {}) {
   return [
     ["Email", customer.email || "No email saved"],
-    ["Joined", formatCustomerDate(customer.joinedDate)],
+    ["Joined", formatCustomerDate(customer.joinedDate, operating)],
     birthdayRewardsEnabled ? ["Birthday", formatCustomerBirthday(customer)] : null,
     ["Loyalty card", formatCustomerWalletStatus(customer)],
     ["Reward threshold", `${Number(customer.rewardThreshold ?? 10) || 10} stamps`],
-    ["Last activity", formatCustomerDate(customer.lastUpdated)],
+    ["Last activity", formatCustomerDate(customer.lastUpdated, operating)],
   ].filter(Boolean);
 }

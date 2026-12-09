@@ -1,3 +1,4 @@
+import { marketFor } from "../../markets/market.js";
 function first(...values) {
   return values.find((value) => value !== undefined && value !== null && value !== "");
 }
@@ -84,11 +85,11 @@ export function formatActivityDetail(item) {
   return customer || (type === "reminder" ? "Loyalty reminder" : titleCase(first(item.type, item.eventType, item.action, item.event, item.kind)));
 }
 
-export function formatActivityTime(timestamp) {
+export function formatActivityTime(timestamp, { timezone, country } = {}) {
   if (!timestamp) return "Recent";
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "Recent";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return new Intl.DateTimeFormat(marketFor(country)?.locale, { ...(timezone ? { timeZone: timezone } : {}), dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
 export function filterActivityRows(rows, filter, now = new Date()) {

@@ -15,7 +15,7 @@ export function activityIcon(type){return ({in_person_visit:"↗",email:"✉",ph
 export function followUpTimelineDetails(activity){if(!String(activity?.activity_type||"").startsWith("follow_up_"))return null;const followUp=(activity.source_ref||activity.sourceRef||{}).follow_up||{};return {previousAt:followUp.previous_at||null,previousNote:followUp.previous_note||null,nextAt:followUp.next_at||null,nextNote:followUp.next_note||null};}
 export function isArchived(account){return Boolean(account?.archived_at);}
 export function hasTechnicalTabs(account){return Boolean(account?.merchant_id||account?.merchant?.id);}
-export function crmListMessage({loading,error,total,visible}){if(loading)return "Loading CRM cafés…";if(error)return null;if(total===0)return "No CRM cafés are available.";if(visible===0)return "No CRM cafés match this view.";return null;}
+export function crmListMessage({loading,error,total,visible}){if(loading)return "Loading CRM businesses…";if(error)return null;if(total===0)return "No CRM businesses are available.";if(visible===0)return "No CRM businesses match this view.";return null;}
 export function distinctActivityNotes(summary,notes){const value=String(notes||"").trim();return value&&value!==String(summary||"").trim()?value:null;}
 const REVIEW_ONLY_CONTEXTS=new Map([
   ["36619132f19bb72e0ab7c75b16f7b1ac206ab3a1fef2836e2d57ec49df01b305:IRL Outreach:30","Met Sadie (owner)."],

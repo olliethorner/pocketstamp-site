@@ -80,6 +80,10 @@ export function normalizeMerchantContext(payload) {
       "PocketStamp merchant",
     ),
     merchantSlug,
+    operatingCountry: pickFirst(source.operatingCountry, source.operating_country, location.operating_country),
+    locationTimezone: pickFirst(source.locationTimezone, location.timezone),
+    merchantTimezone: pickFirst(source.merchantTimezone),
+    locale: pickFirst(source.locale),
     locationId:
       source.locationId !== undefined
         ? source.locationId

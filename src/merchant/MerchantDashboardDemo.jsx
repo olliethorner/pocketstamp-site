@@ -58,9 +58,9 @@ const initialCampaigns = [
 
 function merchantNameFromPath(pathname) {
   const slug = pathname.split("/").filter(Boolean)[1] || "";
-  if (!slug) return { slug: "pocket-stamp-demo", name: "PocketStamp Café" };
+  if (!slug) return { slug: "pocket-stamp-demo", name: "PocketStamp Business" };
   const words = slug.split("-").filter(Boolean);
-  if (!words.length || words.some((word) => !/^[a-z0-9]+$/i.test(word))) return { slug: "pocket-stamp-demo", name: "PocketStamp Café" };
+  if (!words.length || words.some((word) => !/^[a-z0-9]+$/i.test(word))) return { slug: "pocket-stamp-demo", name: "PocketStamp Business" };
   const displayWords = words.map((word) => word.toLowerCase() === "and" ? "&" : word);
   return { slug: words.join("-"), name: displayWords.join(" ").toUpperCase() };
 }

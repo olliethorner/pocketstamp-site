@@ -1,12 +1,24 @@
+import { lazy } from "react";
+import { canUsePosterStudio } from "./posterStudio/feature.js";
+import { projectPosterInput } from "./posterStudio/input.js";
+import StudioBoundary from "./posterStudio/StudioBoundary.jsx";
+const MerchantPosterStudio = lazy(() => import("./pages/MerchantPosterStudio.jsx"));
+import AsyncContent from "../AsyncContent.jsx";
+import { MerchantOperatingContext } from "./operatingContext.js";
+import { previewScannerUrl } from "../publicLaunchPreview.js";
+import ScannerLaunchAction from "./ScannerLaunchAction.jsx";
+import MerchantRetention from "./pages/MerchantRetention.jsx";
+import ActivationProgress from "./ActivationProgress.jsx";
+import useMerchantActivation from "./useMerchantActivation.js";
+const MerchantLaunchKit = lazy(() => import("./pages/MerchantLaunchKit.jsx"));
+import MerchantCounter from "./pages/MerchantCounter.jsx";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import MerchantLayout from "./MerchantLayout.jsx";
-import MerchantOverview from "./pages/MerchantOverview.jsx";
-import MerchantCustomers from "./pages/MerchantCustomers.jsx";
+import ReportingDashboard from "./reporting/ReportingDashboard.jsx";
+const MerchantCustomers = lazy(() => import("./pages/MerchantCustomers.jsx"));
 import MerchantActivity from "./pages/MerchantActivity.jsx";
-import MerchantGetCustomers from "./pages/MerchantGetCustomers.jsx";
 import MerchantAccount from "./pages/MerchantAccount.jsx";
-import MerchantMarketing from "./pages/MerchantMarketing.jsx";
-import { buildMerchantJoinUrl } from "./utils/joinUrl.js";
+const MerchantMarketing = lazy(() => import("./pages/MerchantMarketing.jsx"));
 import { getBirthdayRewardsSetting } from "./utils/merchantData.js";
 import { CUSTOMER_PAGE_SIZE } from "./utils/customerData.js";
 import { getMerchantPageDatasets } from "./utils/dashboardRefresh.js";
@@ -42,6 +54,8 @@ export default function MerchantDashboard({
   onNavigate,
   page = "overview",
 }) {
+  const coreReporting = ["overview", "activity", "customers"].includes(page);
+  const [reportRevision, setReportRevision] = useState(0);
   const isMountedRef = useRef(false);
   const isDashboardRefreshInFlightRef = useRef(false);
   const activityRequestGenerationRef = useRef(0);
@@ -78,8 +92,15 @@ export default function MerchantDashboard({
   const [isScannerLoading, setIsScannerLoading] = useState(true);
   const [scannerError, setScannerError] = useState("");
 
-  const merchantSlug = merchantContext.merchantSlug || "";
-  const joinUrl = buildMerchantJoinUrl(merchantSlug);
+  const activation = useMerchantActivation(accessToken, JSON.stringify([
+    merchantContext.merchantId, merchantContext.locationId, merchantContext.role,
+  ]));
+  useEffect(() => {
+    if (page === "get-customers") void activation.recordAccess();
+  }, [page, activation.recordAccess]);
+  const poster = page === "poster-studio" && canUsePosterStudio(merchantContext)
+    ? projectPosterInput(merchantContext, activation) : null;
+  const joinUrl = activation.status === "ready" ? activation.data?.joinUrl || "" : "";
   const birthdayRewardsEnabled =
     pickFirst(
       getBirthdayRewardsSetting(merchantContext),
@@ -130,7 +151,7 @@ export default function MerchantDashboard({
       }
 
       if (reminderResult.status === "fulfilled") {
-        setReminderSummary(reminderResult.value?.summary || null);
+        setReminderSummary(reminderResult.value?.summary ? { ...reminderResult.value.summary, recent: reminderResult.value.recent || [] } : null);
       } else {
         setReminderError("We couldn’t load reminder information right now.");
       }
@@ -224,6 +245,7 @@ export default function MerchantDashboard({
   }
 
   function refreshCurrentPageData({ showLoading = false } = {}) {
+    if (coreReporting) return Promise.resolve();
     const refreshers = {
       dashboard: refreshDashboardData,
       activity: refreshActivityHistory,
@@ -262,7 +284,7 @@ export default function MerchantDashboard({
   }, [accessToken]);
 
   useEffect(() => {
-    if (page !== "customers") return;
+    if (page !== "customers" || coreReporting) return;
     let isCancelled = false;
     Promise.resolve().then(() => {
       if (!isCancelled) onRefreshCustomers({ showLoading: true });
@@ -273,7 +295,7 @@ export default function MerchantDashboard({
   }, [accessToken, debouncedCustomerSearch, effectiveCustomerStatus, customerPagination.page, page]);
 
   useEffect(() => {
-    if (page !== "activity") return;
+    if (page !== "activity" || coreReporting) return;
     let isCancelled = false;
     Promise.resolve().then(() => {
       if (!isCancelled) onRefreshActivityHistory({ showLoading: true });
@@ -282,6 +304,7 @@ export default function MerchantDashboard({
   }, [accessToken, activityPeriod, activityPagination.page, page]);
 
   useEffect(() => {
+    if (coreReporting) return;
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
       onRefreshCurrentPageData({ showLoading: false });
@@ -350,6 +373,7 @@ export default function MerchantDashboard({
       await Promise.all([
         refreshCurrentPageData({ showLoading: false }),
         refreshScannerOptions({ showLoading: false }),
+        activation.retry(),
       ]);
       setManualRefreshState("done");
     } catch {
@@ -366,8 +390,8 @@ export default function MerchantDashboard({
     try {
       const payload = await createMerchantScannerLaunch(accessToken, deviceId);
       if (!payload?.launchUrl) throw new Error("Scanner launch URL missing");
-      if (scannerWindow) scannerWindow.location.replace(payload.launchUrl);
-      else window.location.assign(payload.launchUrl);
+      if (scannerWindow) scannerWindow.location.replace(previewScannerUrl(payload.launchUrl, window.location.origin));
+      else window.location.assign(previewScannerUrl(payload.launchUrl, window.location.origin));
     } catch {
       if (scannerWindow) scannerWindow.close();
       setScannerError("Scanner Mode couldn’t be opened. Please try again.");
@@ -397,93 +421,41 @@ export default function MerchantDashboard({
   }
 
   const pageTitles = {
+    "poster-studio": "Poster Studio",
     overview: "Overview",
     customers: "Customers",
     activity: "Activity",
     marketing: "Marketing",
-    "get-customers": "Get Customers",
+    "get-customers": "Your Launch Kit",
+    counter: "Set up your counter",
     account: "Account",
+    "loyalty-settings": "Loyalty settings",
   };
 
   return (
+    <MerchantOperatingContext.Provider value={{ timezone: merchantContext.locationTimezone || merchantContext.merchantTimezone || "Europe/London", country: merchantContext.operatingCountry || "GB" }}>
     <MerchantLayout
       merchantContext={merchantContext}
       page={page}
       pageTitle={pageTitles[page]}
-      scannerDevices={scannerDevices}
-      isScannerLoading={isScannerLoading}
-      scannerError={scannerError}
-      onLaunchScanner={handleLaunchScanner}
-      onNativeScannerSetup={handleNativeScannerSetup}
       onLogout={onLogout}
       onNavigate={onNavigate}
-      onRefresh={handleManualRefresh}
+      onRefresh={coreReporting ? () => setReportRevision(value => value + 1) : handleManualRefresh}
       refreshLabel={
         manualRefreshState === "refreshing"
           ? "Refreshing..."
-          : currentPageHasError
+          : !coreReporting && currentPageHasError
             ? "Retry"
             : "Refresh"
       }
     >
-      {page === "overview" ? (
-        <MerchantOverview
-          dashboardSummary={dashboardSummary}
-          dashboardSummaryError={dashboardSummaryError}
-          isDashboardSummaryLoading={isDashboardSummaryLoading}
-          activityContent={(
-            <MerchantActivity
-              activityRows={activityRows}
-              isLoading={isActivityLoading}
-              error={activityError}
-              birthdayRewardsEnabled={birthdayRewardsEnabled}
-              preview
-            />
-          )}
-          reminderSummary={reminderSummary}
-          reminderError={reminderError}
-          isReminderSummaryLoading={isReminderSummaryLoading}
-          joinUrl={joinUrl}
-          copyState={copyState}
-          onCopyJoinUrl={handleCopyJoinUrl}
-        />
-      ) : null}
-
-      {page === "customers" ? (
-        <MerchantCustomers
-          customers={customerRows}
-          isLoading={isCustomersLoading}
-          error={customerError}
-          search={customerSearch}
-          onSearchChange={handleCustomerSearchChange}
-          status={effectiveCustomerStatus}
-          onStatusChange={handleCustomerStatusChange}
-          pagination={customerPagination}
-          onPageChange={(nextPage) => {
-            setExpandedCustomerId(null);
-            setCustomerPagination((current) => ({ ...current, page: nextPage }));
-          }}
-          expandedCustomerId={expandedCustomerId}
-          onExpandedCustomerChange={setExpandedCustomerId}
-          birthdayRewardsEnabled={birthdayRewardsEnabled}
-        />
-      ) : null}
-
-      {page === "activity" ? (
-          <MerchantActivity
-            activityRows={activityHistoryRows}
-            isLoading={isActivityHistoryLoading}
-            error={activityHistoryError}
-            birthdayRewardsEnabled={birthdayRewardsEnabled}
-            period={activityPeriod}
-            onPeriodChange={(nextPeriod) => {
-              setActivityPeriod(nextPeriod);
-              setActivityPagination((current) => ({ ...current, page: 1 }));
-            }}
-            pagination={activityPagination}
-            onPageChange={(nextPage) => setActivityPagination((current) => ({ ...current, page: nextPage }))}
-          />
-      ) : null}
+      <AsyncContent key={page}>
+      {page === "poster-studio" && <StudioBoundary key={poster?.revision || poster?.status}>
+        {poster?.status === "ready" ? <MerchantPosterStudio key={poster.revision} input={poster.input} /> :
+          <section className="md-panel" role="status"><p>{poster?.status === "loading" ? "Loading your programme…" : poster?.message || "Poster Studio is unavailable for this account."}</p><a href="/merchant">Return to overview</a></section>}
+      </StudioBoundary>}
+      {page === "overview" && <ActivationProgress activation={activation.data} />}
+      {coreReporting && <ReportingDashboard page={page} accessToken={accessToken} merchantContext={merchantContext} revision={reportRevision} joinUrl={joinUrl} onCopyJoinUrl={handleCopyJoinUrl} copyState={copyState} />}
 
       {page === "marketing" ? (
         <MerchantMarketing
@@ -500,14 +472,13 @@ export default function MerchantDashboard({
         />
       ) : null}
 
-      {page === "get-customers" ? (
-        <MerchantGetCustomers
-          joinUrl={joinUrl}
-          copyState={copyState}
-          onCopyJoinUrl={handleCopyJoinUrl}
-        />
-      ) : null}
+      {page === "get-customers" && <MerchantLaunchKit accessToken={accessToken} activation={activation} />}
+      {page === "counter" && <MerchantCounter accessToken={accessToken} merchantContext={merchantContext}
+        optionalHardware={<ScannerLaunchAction nativeOnly devices={scannerDevices} isLoading={isScannerLoading} error={scannerError} onLaunch={handleLaunchScanner} onNativeSetup={handleNativeScannerSetup} />} />}
+      {page === "loyalty-settings" && <MerchantRetention accessToken={accessToken} merchantContext={merchantContext} />}
       {page === "account" ? <MerchantAccount accessToken={accessToken} merchantContext={merchantContext} onLogout={onLogout} /> : null}
+      </AsyncContent>
     </MerchantLayout>
+    </MerchantOperatingContext.Provider>
   );
 }
